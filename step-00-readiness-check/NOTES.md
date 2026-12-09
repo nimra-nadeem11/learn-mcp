@@ -1,0 +1,28 @@
+# Step 00: Readiness check, my notes
+
+## Tool versions
+
+| Tool | Version |
+| --- | --- |
+| Node.js | v24.22.3 |
+| npm | 11.19.1 |
+| Git | 2.55.0.windows.3 |
+| Wrangler | 4.172.1 |
+
+## The seven checks
+
+| Check | Passed? | What I read |
+| --- | --- | --- |
+| 1. Git and GitHub | Fork and clone done. Commit, tag and push still to do in GitHub Desktop | Nothing yet |
+| 2. The terminal | Yes, I ran the commands myself, and a new window printed nothing. Claude explained why: a variable set with `$env:` lives only in that window's process | Nothing needed |
+| 3. Reading TypeScript | Not yet: Claude explained the answers | To read: 13.1, 13.3, 13.6, 14.2, 14.4, 14.5, 14.8, 14.9 |
+| 4. HTTP, JSON and APIs | Not yet: Claude ran the `curl` and explained the answers | To read: 14.7 |
+| 5. SQL basics | Not yet: Claude explained the answer | To read: 19.2, 19.3 |
+| 6. Keeping secrets safe | Not yet: Claude explained the answers | To read: 14.7, 17.8, field guide F0, F1, F6 |
+| 7. Working with Claude in a Claude project | Yes, in the Code tab of Claude Desktop (the fallback). I started the `build-mcp-server` skill myself, and `git push` is denied in my local permission settings | Nothing needed |
+
+## Reflection
+
+- What I learned: SQL.
+- What was hard, and how I got past it: TypeScript. Claude explained it.
+- What I will learn next on my own: TypeScript.
