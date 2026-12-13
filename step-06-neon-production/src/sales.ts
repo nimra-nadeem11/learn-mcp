@@ -1,14 +1,14 @@
-import { env } from "cloudflare:workers";
-import type { Client } from "pg";
 import { z } from "zod";
-import { withDb } from "./db";
+import type { Tx } from "./db";
 
-// The sales data behind the three read-only tools. Every query here is FIXED
+// The sales data behind the read-only tools. Every query here is FIXED
 // SQL that we wrote and reviewed; the model only picks WHICH query (an enum)
 // and fills a few typed parameters. It can never send SQL of its own.
 //
 // Every query is scoped to the caller's company: org_id is always $1, and it
 // always comes from the verified token (identity.orgId), never from the model.
+// Each function runs inside forTenant() (db.ts), where row-level security checks
+// the company a second time, for the day one of these queries is wrong.
 
 /** A value in a result row: numbers stay numbers, everything else is text. */
 type Cell = string | number | null;
@@ -63,46 +63,44 @@ const TABLES: Record<string, string> = {
     "One row per product on an order: quantity and unit_price, the price actually charged that day. unit_price is a deliberate copy of the price, so past orders keep their price when the catalog changes.",
 };
 
-export async function describeSchema(orgId: string): Promise<z.infer<typeof schemaOutput>> {
-  return withDb(env.DATABASE_URL, async (client) => {
-    const names = Object.keys(TABLES);
-    const columns = await client.query<{ table_name: string; column_name: string; data_type: string; is_nullable: string }>(
-      `SELECT table_name, column_name, data_type, is_nullable
-       FROM information_schema.columns
-       WHERE table_schema = 'public' AND table_name = ANY($1)
-       ORDER BY table_name, ordinal_position`,
-      [names],
-    );
-    const constraints = await client.query<{ table_name: string; definition: string }>(
-      `SELECT c.conrelid::regclass::text AS table_name, pg_get_constraintdef(c.oid) AS definition
-       FROM pg_constraint c
-       -- contype n is a NOT NULL rule (Postgres 18 lists those too); the columns
-       -- already say nullable or not, so leave them out to keep the answer small.
-       WHERE c.conrelid::regclass::text = ANY($1) AND c.contype <> 'n'
-       ORDER BY c.contype, c.conname`,
-      [names],
-    );
-    // How many rows the CALLER's company has in each table (never other companies').
-    const counts = await client.query<{ table_name: string; n: number }>(
-      `SELECT 'customers' AS table_name, count(*)::int AS n FROM customers WHERE org_id = $1
-       UNION ALL SELECT 'categories', count(*)::int FROM categories WHERE org_id = $1
-       UNION ALL SELECT 'products', count(*)::int FROM products WHERE org_id = $1
-       UNION ALL SELECT 'orders', count(*)::int FROM orders WHERE org_id = $1
-       UNION ALL SELECT 'order_items', count(*)::int FROM order_items WHERE org_id = $1`,
-      [orgId],
-    );
-    return {
-      tables: names.map((name) => ({
-        name,
-        description: TABLES[name]!,
-        rowsInYourCompany: counts.rows.find((r) => r.table_name === name)?.n ?? 0,
-        columns: columns.rows
-          .filter((c) => c.table_name === name)
-          .map((c) => ({ name: c.column_name, type: c.data_type, nullable: c.is_nullable === "YES" })),
-        constraints: constraints.rows.filter((c) => c.table_name === name).map((c) => c.definition),
-      })),
-    };
-  });
+export async function describeSchema(tx: Tx, orgId: string): Promise<z.infer<typeof schemaOutput>> {
+  const names = Object.keys(TABLES);
+  const columns = await tx.query<{ table_name: string; column_name: string; data_type: string; is_nullable: string }>(
+    `SELECT table_name, column_name, data_type, is_nullable
+     FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = ANY($1)
+     ORDER BY table_name, ordinal_position`,
+    [names],
+  );
+  const constraints = await tx.query<{ table_name: string; definition: string }>(
+    `SELECT c.conrelid::regclass::text AS table_name, pg_get_constraintdef(c.oid) AS definition
+     FROM pg_constraint c
+     -- contype n is a NOT NULL rule (Postgres 18 lists those too); the columns
+     -- already say nullable or not, so leave them out to keep the answer small.
+     WHERE c.conrelid::regclass::text = ANY($1) AND c.contype <> 'n'
+     ORDER BY c.contype, c.conname`,
+    [names],
+  );
+  // How many rows the CALLER's company has in each table (never other companies').
+  const counts = await tx.query<{ table_name: string; n: number }>(
+    `SELECT 'customers' AS table_name, count(*)::int AS n FROM customers WHERE org_id = $1
+     UNION ALL SELECT 'categories', count(*)::int FROM categories WHERE org_id = $1
+     UNION ALL SELECT 'products', count(*)::int FROM products WHERE org_id = $1
+     UNION ALL SELECT 'orders', count(*)::int FROM orders WHERE org_id = $1
+     UNION ALL SELECT 'order_items', count(*)::int FROM order_items WHERE org_id = $1`,
+    [orgId],
+  );
+  return {
+    tables: names.map((name) => ({
+      name,
+      description: TABLES[name]!,
+      rowsInYourCompany: counts.rows.find((r) => r.table_name === name)?.n ?? 0,
+      columns: columns.rows
+        .filter((c) => c.table_name === name)
+        .map((c) => ({ name: c.column_name, type: c.data_type, nullable: c.is_nullable === "YES" })),
+      constraints: constraints.rows.filter((c) => c.table_name === name).map((c) => c.definition),
+    })),
+  };
 }
 
 // ------------------------------------------------------- answer_business_question
@@ -230,10 +228,38 @@ export const answerOutput = z.object({
   rows: z.array(rowSchema).describe("The answer, one object per row. Amounts are in PKR."),
 });
 
-export async function answerBusinessQuestion(orgId: string, question: Question, params: Params): Promise<z.infer<typeof answerOutput>> {
+export async function answerBusinessQuestion(tx: Tx, orgId: string, question: Question, params: Params): Promise<z.infer<typeof answerOutput>> {
   const { title, sql } = QUERIES[question];
-  const result = await withDb(env.DATABASE_URL, (client) => client.query(sql, [orgId, params.from, params.to, params.limit]));
+  const result = await tx.query(sql, [orgId, params.from, params.to, params.limit]);
   return { question, title, from: params.from, to: params.to, rows: tidy(result.rows) };
+}
+
+// -------------------------------------------------------------- get_sales_summary
+
+export const GROUPINGS = ["month", "product", "customer"] as const;
+export type Grouping = (typeof GROUPINGS)[number];
+
+// The same reviewed queries answer_business_question uses.
+const SUMMARY_QUERY: Record<Grouping, Question> = { month: "monthly_revenue", product: "top_products", customer: "best_customers" };
+
+export const summaryOutput = z.object({
+  groupBy: z.enum(GROUPINGS),
+  from: optionalDate.describe("The first day included, or null for all history."),
+  to: optionalDate.describe("The last day included, or null for all history."),
+  totalOrders: z.number().int().describe("All orders in the date range, including those in groups not listed."),
+  totalRevenuePkr: z.number().describe("All revenue in the date range, including groups not listed."),
+  rows: z.array(rowSchema).describe("One object per month (oldest first), product or customer (highest revenue first). Amounts are in PKR."),
+});
+
+export async function salesSummary(tx: Tx, orgId: string, groupBy: Grouping, params: Params): Promise<z.infer<typeof summaryOutput>> {
+  const { rows } = await answerBusinessQuestion(tx, orgId, SUMMARY_QUERY[groupBy], params);
+  const total = await tx.query<{ orders: number; revenue: string }>(
+    `SELECT count(DISTINCT o.order_id)::int AS orders, COALESCE(sum(${LINE_TOTAL}), 0)::numeric(14,2) AS revenue
+     ${ORDER_JOIN}
+     WHERE o.org_id = $1 AND ${IN_RANGE}`,
+    [orgId, params.from, params.to],
+  );
+  return { groupBy, from: params.from, to: params.to, totalOrders: total.rows[0]!.orders, totalRevenuePkr: Number(total.rows[0]!.revenue), rows };
 }
 
 // ----------------------------------------------------------------- compare_designs
@@ -248,14 +274,14 @@ export const compareOutput = z.object({
   differences: z.array(z.string()).describe("What the flat spreadsheet gets wrong, in plain words."),
 });
 
-type Comparer = (client: Client, orgId: string) => Promise<z.infer<typeof compareOutput>>;
+type Comparer = (tx: Tx, orgId: string) => Promise<z.infer<typeof compareOutput>>;
 
 const COMPARERS: Record<Comparison, Comparer> = {
   // The update anomaly: a city stored on every order line can disagree with itself.
-  async customer_cities(client, orgId) {
+  async customer_cities(tx, orgId) {
     const flat = tidy(
       (
-        await client.query(
+        await tx.query(
           `SELECT customer_name AS customer, string_agg(DISTINCT customer_city, ', ' ORDER BY customer_city) AS cities,
                   count(DISTINCT customer_city)::int AS city_count
            FROM staging.flat_sales WHERE org_id = $1
@@ -266,7 +292,7 @@ const COMPARERS: Record<Comparison, Comparer> = {
     );
     const normalized = tidy(
       (
-        await client.query(
+        await tx.query(
           `SELECT name AS customer, city FROM customers
            WHERE org_id = $1 AND name IN (SELECT customer_name FROM staging.flat_sales WHERE org_id = $1
                                           GROUP BY customer_name HAVING count(DISTINCT customer_city) > 1)
@@ -287,10 +313,10 @@ const COMPARERS: Record<Comparison, Comparer> = {
   },
 
   // The same anomaly for products: a category name typed on every line.
-  async product_categories(client, orgId) {
+  async product_categories(tx, orgId) {
     const flat = tidy(
       (
-        await client.query(
+        await tx.query(
           `SELECT trim(u.product) AS product, string_agg(DISTINCT trim(u.category), ', ' ORDER BY trim(u.category)) AS categories,
                   count(DISTINCT trim(u.category))::int AS category_count
            FROM staging.flat_sales f
@@ -303,7 +329,7 @@ const COMPARERS: Record<Comparison, Comparer> = {
     );
     const normalized = tidy(
       (
-        await client.query(
+        await tx.query(
           `SELECT p.name AS product, g.name AS category
            FROM products p JOIN categories g ON g.org_id = p.org_id AND g.category_id = p.category_id
            WHERE p.org_id = $1 ORDER BY product`,
@@ -324,19 +350,19 @@ const COMPARERS: Record<Comparison, Comparer> = {
 
   // The 1NF problem: cells holding "A; B" can't be added up, so a naive total
   // from the flat sheet silently leaves those orders out.
-  async revenue_by_category(client, orgId) {
-    const flatResult = await client.query(
+  async revenue_by_category(tx, orgId) {
+    const flatResult = await tx.query(
       `SELECT category, count(*)::int AS lines, sum(unit_price::numeric * quantity::numeric)::numeric(14,2) AS revenue_pkr
        FROM staging.flat_sales
        WHERE org_id = $1 AND unit_price ~ '^[0-9.]+$' AND quantity ~ '^[0-9]+$'
        GROUP BY category ORDER BY revenue_pkr DESC`,
       [orgId],
     );
-    const skipped = await client.query<{ rows: number }>(
+    const skipped = await tx.query<{ rows: number }>(
       `SELECT count(*)::int AS rows FROM staging.flat_sales WHERE org_id = $1 AND NOT (unit_price ~ '^[0-9.]+$' AND quantity ~ '^[0-9]+$')`,
       [orgId],
     );
-    const normalizedResult = await client.query(
+    const normalizedResult = await tx.query(
       `SELECT g.name AS category, count(*)::int AS lines, sum(i.unit_price * i.quantity)::numeric(14,2) AS revenue_pkr
        FROM order_items i
        JOIN products p ON p.org_id = i.org_id AND p.product_id = i.product_id
@@ -362,6 +388,6 @@ const COMPARERS: Record<Comparison, Comparer> = {
   },
 };
 
-export async function compareDesigns(orgId: string, question: Comparison): Promise<z.infer<typeof compareOutput>> {
-  return withDb(env.DATABASE_URL, (client) => COMPARERS[question](client, orgId));
+export async function compareDesigns(tx: Tx, orgId: string, question: Comparison): Promise<z.infer<typeof compareOutput>> {
+  return COMPARERS[question](tx, orgId);
 }

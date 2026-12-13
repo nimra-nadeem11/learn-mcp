@@ -1,10 +1,9 @@
-import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { withDb } from "../src/db";
 import { seedCompany } from "../scripts/seed-my-company.ts";
+import { asRole } from "./admin";
 import { addMember, callTool, connect, rpc, signUp, type User } from "./helpers";
 
-// The three sales tools, called the way Claude or ChatGPT calls them: signed
+// The sales tools, called the way Claude or ChatGPT calls them: signed
 // in through the real OAuth flow, against the test Postgres (never a mock).
 
 let seeded: User; // a company with a copy of the demo sales data
@@ -13,17 +12,18 @@ let emptyToken = ""; // a company with no sales data at all
 
 beforeAll(async () => {
   seeded = await signUp("Sales Seeded");
-  await withDb(env.DATABASE_URL, (client) => seedCompany(client, seeded.personalOrgId));
+  await asRole("stockroom_owner", (client) => seedCompany(client, seeded.personalOrgId));
   seededToken = await connect(seeded);
   emptyToken = await connect(await signUp("Sales Empty"));
 });
 
 describe("tools/list", () => {
-  it("offers the sales tools, all read-only, and no notes tools", async () => {
+  it("offers the sales tools, all read-only except create_order", async () => {
     const reply = await rpc(seededToken, "tools/list", {});
-    const tools = reply.result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-    expect(tools.map((t) => t.name).sort()).toEqual(["answer_business_question", "compare_designs", "describe_schema", "list_company_members"]);
-    for (const tool of tools) expect(tool.annotations?.readOnlyHint).toBe(true);
+    const tools = reply.result.tools as { name: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean } }[];
+    expect(tools.map((t) => t.name).sort()).toEqual(["answer_business_question", "compare_designs", "create_order", "describe_schema", "get_sales_summary", "list_company_members", "list_orders"]);
+    for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(tool.name !== "create_order");
+    expect(tools.find((t) => t.name === "create_order")?.annotations).toMatchObject({ destructiveHint: false, idempotentHint: false });
   });
 });
 

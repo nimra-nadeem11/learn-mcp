@@ -1,28 +1,59 @@
+import { env } from "cloudflare:workers";
 import { Client } from "pg";
+import type { Identity } from "./identity";
+
+/** What a tool's queries may use: run SQL inside the open transaction, nothing else. */
+export type Tx = Pick<Client, "query">;
+
+/** No query may run longer than this, so one slow query can't hold a pooled connection. */
+const STATEMENT_TIMEOUT_MS = 5_000;
 
 /**
- * Opens ONE connection to Neon for one piece of work, then closes it.
+ * The ONLY way a tool reaches the business database (book lesson 19.9).
  *
- * Why a new connection every time: a Worker may not keep a connection (or any
- * other state) in memory between requests (book lesson 17.4), and a copy of
- * the Worker can be stopped at any moment. Step 6 puts Hyperdrive in front of
- * Neon, which keeps warm connections for us, so this stays cheap.
+ * It opens one transaction, tells Postgres which company this call is for, runs
+ * the tool's queries and commits. If anything fails, everything is rolled back.
  *
- * The connection string is a secret: DATABASE_URL, from .dev.vars locally and
- * from `wrangler secret put DATABASE_URL` when deployed. It never appears in
- * code, logs or tool results.
+ * - The company comes from the verified token (identity.orgId), never from
+ *   tool input, and is passed as a parameter, never pasted into the SQL.
+ * - The `true` in set_config means "for this transaction only". Hyperdrive hands
+ *   the same database connection to the next request, perhaps for another
+ *   company. A setting that outlived the transaction would go with it.
+ * - Row-level security (0006_row_level_security.sql) compares every row's org_id
+ *   with this setting. A query that forgets its company filter still sees only
+ *   this company's rows, and a query with no company set sees none.
+ *
+ * A new Client per call is cheap: it connects to Hyperdrive, next to this
+ * Worker, and Hyperdrive keeps the slow connections to Neon open between
+ * requests. The Worker signs in as stockroom_app, which can't change the schema.
  */
-export async function withDb<T>(databaseUrl: string, work: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: databaseUrl });
-  // Without a listener, a connection that drops while idle (Neon scales to zero,
-  // networks hiccup) is an unhandled error that crashes the request. With one,
-  // it is logged, and the query that was running fails with a normal error.
-  client.on("error", (error) => console.error("Postgres connection error:", error.message));
+export async function forTenant<T>(ctx: Pick<Identity, "orgId">, work: (tx: Tx) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: env.HYPERDRIVE.connectionString, connectionTimeoutMillis: 10_000 });
+  let closing = false;
+  // Without a listener, a connection that drops while idle is an unhandled error
+  // that crashes the request. Log the code only: a message can hold a host name.
+  // Once WE close it, the driver reports the closed socket as an error: ignore that.
+  client.on("error", (error: Error & { code?: string }) => {
+    if (!closing) console.error("Postgres connection error:", error.code ?? error.name);
+  });
   await client.connect();
   try {
-    return await work(client);
+    await client.query("BEGIN");
+    try {
+      await client.query("SELECT set_config('app.tenant_id', $1, true), set_config('statement_timeout', $2, true)", [
+        ctx.orgId,
+        String(STATEMENT_TIMEOUT_MS),
+      ]);
+      const result = await work(client);
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    }
   } finally {
     // Always close, even when the work failed, so connections never pile up.
+    closing = true;
     await client.end().catch(() => {});
   }
 }

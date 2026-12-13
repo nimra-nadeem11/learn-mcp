@@ -101,7 +101,7 @@ export function consentPage(): Response {
     "Allow access",
     `<h1>Allow access?</h1>
 <p><strong id="client">An app</strong> wants to use your Stockroom sales data for you.</p>
-<p class="muted">It will be able to read your company’s sales data (customers, products and orders). It can’t change anything. Requested access: <span id="scopes"></span></p>
+<p class="muted">It will be able to read your company’s sales data (customers, products and orders) and to record new orders. It can’t change or delete what is already there. Requested access: <span id="scopes"></span></p>
 <button type="button" id="allow">Allow</button> <button type="button" id="deny">Deny</button>`,
     `
   const params = new URLSearchParams(location.search);

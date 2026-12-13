@@ -1,8 +1,8 @@
 // Applies the numbered SQL files in db/migrations/ to a Postgres database, in
 // order, each one once. Run it with Node (which runs TypeScript directly):
 //
-//   npm run db:migrate           -> the database in .dev.vars (your dev branch)
-//   npm run db:migrate:step-06   -> the database in .env.step-06 (the deployed branch)
+//   npm run db:migrate           -> the dev branch, in .env.step-06-dev
+//   npm run db:migrate:step-06   -> the deployed branch, in .env.step-06
 //
 // Both files are git-ignored: they hold connection strings, which are secrets.
 // The tests call applyMigrations() too, on their own throwaway database.
@@ -68,7 +68,7 @@ export async function applyMigrations(client: SqlClient, dir: string = MIGRATION
 if (import.meta.main) {
   const url = process.env.DATABASE_URL;
   if (!url || url.includes("replace-me")) {
-    console.error("DATABASE_URL is not set. Put your Neon branch's connection string in .dev.vars (or .env.step-06).");
+    console.error("DATABASE_URL is not set. Put the branch owner's connection string in .env.step-06-dev (or .env.step-06).");
     process.exit(1);
   }
   // Say WHERE it is about to write, without the password, so a wrong branch is noticed.

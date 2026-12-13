@@ -4,13 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "typecheck": "wrangler types && tsc",
+    "dev": "cf dev",
+    "typecheck": "cf workers types && tsc",
     "test": "vitest run",
-    "deploy": "wrangler deploy",
-    "db:migrate": "node --env-file=.dev.vars scripts/migrate.ts",
+    "deploy": "cf deploy",
+    "db:migrate": "node --env-file=.env.step-06-dev scripts/migrate.ts",
     "db:migrate:step-06": "node --env-file=.env.step-06 scripts/migrate.ts",
-    "db:seed": "node --env-file=.dev.vars scripts/seed-my-company.ts",
+    "db:check": "node --env-file=.env.step-06-dev scripts/check-database.ts",
+    "db:check:step-06": "node --env-file=.env.step-06 scripts/check-database.ts",
+    "db:connector-password": "node --env-file=.env.step-06-dev scripts/connector-password.ts dev",
+    "db:connector-password:step-06": "node --env-file=.env.step-06 scripts/connector-password.ts hyperdrive",
+    "db:seed": "node --env-file=.env.step-06-dev scripts/seed-my-company.ts",
     "db:seed:step-06": "node --env-file=.env.step-06 scripts/seed-my-company.ts"
   },
   "dependencies": {
@@ -25,6 +29,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
     "@cloudflare/vitest-plugin": "1.11.1",
     "@electric-sql/pglite": "0.6.3",
     "@electric-sql/pglite-socket": "0.3.3",
@@ -33,7 +38,7 @@
     "auth": "1.7.30",
     "cf": "1.1.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.2",
-    "wrangler": "4.172.1"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }

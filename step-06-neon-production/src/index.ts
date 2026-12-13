@@ -99,7 +99,7 @@ export default {
     // A friendly hint for anyone who opens the Worker's URL in a browser.
     if (pathname === "/") {
       return new Response(
-        "learn-mcp-step-06 is running. The MCP endpoint is at /mcp and needs sign-in (OAuth). Tools: describe_schema, answer_business_question, compare_designs, list_company_members (admins).\n",
+        "learn-mcp-step-06 is running. The MCP endpoint is at /mcp and needs sign-in (OAuth). Tools: describe_schema, answer_business_question, compare_designs, list_orders, get_sales_summary, create_order, list_company_members (admins).\n",
         { headers: { "content-type": "text/plain; charset=utf-8" } },
       );
     }

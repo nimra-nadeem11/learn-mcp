@@ -1,26 +1,35 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { withDb } from "../src/db";
+import { forTenant } from "../src/db";
+import { asRole } from "./admin";
 
-// These run inside workerd and reach the test Postgres through the same pg
-// driver and withDb helper the tools use against Neon.
-describe("withDb", () => {
-  it("connects, runs a query and closes", async () => {
-    const result = await withDb(env.DATABASE_URL, (client) => client.query<{ answer: number }>("SELECT 1 + 1 AS answer"));
-    expect(result.rows[0]?.answer).toBe(2);
+// These run inside workerd and reach the test Postgres through the HYPERDRIVE
+// binding, the pg driver and forTenant, exactly as the tools reach Neon.
+const org = { orgId: "org_demo_stockroom" };
+
+describe("forTenant", () => {
+  it("runs the work as the connector role, with the company and a time limit set", async () => {
+    const row = await forTenant(org, async (tx) =>
+      (await tx.query("SELECT current_user AS role, current_setting('app.tenant_id') AS company, current_setting('statement_timeout') AS time_limit")).rows[0],
+    );
+    expect(row).toEqual({ role: "stockroom_app", company: "org_demo_stockroom", time_limit: "5s" });
   });
 
-  it("sees that the migration runner recorded its work", async () => {
-    const result = await withDb(env.DATABASE_URL, (client) =>
-      client.query<{ exists: boolean }>("SELECT to_regclass('public.schema_migrations') IS NOT NULL AS exists"),
-    );
-    expect(result.rows[0]?.exists).toBe(true);
+  it("treats the company as data, never as SQL", async () => {
+    const strange = "x'; RESET ROLE; --";
+    const row = await forTenant({ orgId: strange }, async (tx) => (await tx.query("SELECT current_setting('app.tenant_id') AS company, (SELECT count(*)::int FROM orders) AS orders")).rows[0]);
+    expect(row).toEqual({ company: strange, orders: 0 });
   });
 
   it("closes the connection even when the work fails", async () => {
-    await expect(withDb(env.DATABASE_URL, (client) => client.query("SELECT * FROM no_such_table"))).rejects.toThrow(/no_such_table/);
-    // A fresh connection still works afterwards.
-    const ok = await withDb(env.DATABASE_URL, (client) => client.query("SELECT 1"));
+    await expect(forTenant(org, (tx) => tx.query("SELECT * FROM no_such_table"))).rejects.toThrow(/no_such_table/);
+    const ok = await forTenant(org, (tx) => tx.query("SELECT 1"));
     expect(ok.rowCount).toBe(1);
+  });
+});
+
+describe("migrations", () => {
+  it("are recorded by the runner", async () => {
+    const files = await asRole("postgres", async (c) => (await c.query<{ filename: string }>("SELECT filename FROM schema_migrations ORDER BY filename")).rows.map((r) => r.filename));
+    expect(files.slice(-2)).toEqual(["0005_connector_role.sql", "0006_row_level_security.sql"]);
   });
 });

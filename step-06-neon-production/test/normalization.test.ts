@@ -1,13 +1,14 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { withDb } from "../src/db";
+import { asRole } from "./admin";
 
 // The migrations run on the test Postgres before any test (test/global-setup.ts).
 // These check that normalizing lost nothing and fixed what it promised to fix.
+// They look at several companies at once, so they run as the superuser, whom
+// row-level security doesn't stop. The Worker never can.
 const DEMO = "org_demo_stockroom";
 
 function one<T>(sql: string, params: unknown[] = []): Promise<T> {
-  return withDb(env.DATABASE_URL, async (client) => (await client.query(sql, params)).rows[0] as T);
+  return asRole("postgres", async (client) => (await client.query(sql, params)).rows[0] as T);
 }
 
 describe("normalization (migrations 0001 to 0004)", () => {
@@ -54,35 +55,30 @@ describe("normalization (migrations 0001 to 0004)", () => {
   });
 
   it("refuses an order that points at another company's customer", async () => {
-    await withDb(env.DATABASE_URL, async (client) => {
+    await asRole("postgres", async (client) => {
       const { customer_id } = (await client.query("SELECT customer_id FROM customers WHERE org_id = $1 LIMIT 1", [DEMO])).rows[0];
-      await client.query("BEGIN");
-      try {
-        // The foreign key is (org_id, customer_id): company B + company A's customer matches no row.
-        await expect(
-          client.query("INSERT INTO orders (org_id, order_no, order_date, customer_id) VALUES ('org_other', 'SO-X', '2026-12-01', $1)", [customer_id]),
-        ).rejects.toThrow(/foreign key/);
-      } finally {
-        await client.query("ROLLBACK");
-      }
-    });
+      // The foreign key is (org_id, customer_id): company B + company A's customer matches no row.
+      await expect(
+        client.query("INSERT INTO orders (org_id, order_no, order_date, customer_id) VALUES ('org_other', 'SO-X', '2026-12-01', $1)", [customer_id]),
+      ).rejects.toThrow(/foreign key/);
+    }, { keep: false });
   });
 
   it("enforces the constraints: no zero quantity, no second spelling of a category", async () => {
-    await withDb(env.DATABASE_URL, async (client) => {
-      await expect(client.query("INSERT INTO categories (org_id, name) VALUES ($1, 'Beverages')", [DEMO])).rejects.toThrow(/unique/i);
+    await expect(asRole("postgres", (client) => client.query("INSERT INTO categories (org_id, name) VALUES ($1, 'Beverages')", [DEMO]))).rejects.toThrow(/unique/i);
+    await asRole("postgres", async (client) => {
       const item = (await client.query("SELECT order_id, product_id FROM order_items WHERE org_id = $1 LIMIT 1", [DEMO])).rows[0];
       await expect(
         client.query("UPDATE order_items SET quantity = 0 WHERE org_id = $1 AND order_id = $2 AND product_id = $3", [DEMO, item.order_id, item.product_id]),
       ).rejects.toThrow(/check constraint/);
-    });
+    }, { keep: false });
   });
 });
 
 describe("seed-my-company", () => {
   it("gives the seeded company its own copy, with the same totals as the demo", async () => {
     const { TEST_SEEDED_ORG_ID } = await import("./test-database.ts");
-    const totals = await withDb(env.DATABASE_URL, async (client) =>
+    const totals = await asRole("postgres", async (client) =>
       (
         await client.query<{ org_id: string; revenue: string; customers: number }>(
           `SELECT i.org_id, sum(i.unit_price * i.quantity)::text AS revenue,
