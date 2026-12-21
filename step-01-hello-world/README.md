@@ -4,6 +4,8 @@ Build and deploy the smallest useful remote MCP server: two small tools, written
 
 > 🏬 **Stockroom's ask:** Meet your client. Throughout this bootcamp you work for **Stockroom**, a fictional startup that sells AI-native back-office software to small distributors and retailers, as its Forward Deployed Engineer (see [Your client: Stockroom](../README.md#your-client-stockroom)). Its first ask is small: Stockroom wants proof that its customers can reach a server of yours from Claude and ChatGPT before it pays for anything bigger. A live `/mcp` URL with two working tools is that proof.
 
+> 🎓 **In a class?** This step is part of **class 1 of 15**, with step 00. Open the [class 1 workspace](../docs/classes/class-01.md) for the day's plan and prompts. In class: instructions 1 to 7, as far as connecting in Claude. At home: the ChatGPT half of instruction 7, the screenshots, instruction 8. Studying on your own, or in the hackathon? Follow the step as written and submit once at the end ([semester edition](../docs/semester-edition.md)).
+
 ## Learn first
 
 This bootcamp is the hands-on companion to [The AI Agent Factory](https://agentfactory.panaversity.org/). Study these lessons from the book **before** you start building this step:
@@ -13,6 +15,10 @@ This bootcamp is the hands-on companion to [The AI Agent Factory](https://agentf
 - [17.1 How does an AI app ask a connector for help?](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/mcp-in-one-picture/). Client, server, tool call and reply in one diagram.
 - [Field guide F1, Cloudflare from zero](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/field-guide-connectors/#f1-cloudflare-from-zero-and-running-the-servers-on-your-computer). What a Worker is and how to run one locally.
 - [Field guide F2, The MCP Inspector](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/field-guide-connectors/#f2-the-mcp-inspector). Test the server before connecting a client.
+
+**Optional reading.** Not required, and it adds nothing to the submission checklist:
+
+- [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) (Louis Claxton, Anthropic, August 2026; one vendor's view of its own products, not a study). It describes six stages, from plan to maintain, each ending in a file people review. Read its **Build** section now: ask Claude for a plan before it writes code, keep a short `CLAUDE.md` ("When Claude makes a mistake twice, the correction goes into CLAUDE.md"), and remember that skills are advice, so a rule that must always hold needs a check that blocks. Your fork already has a `CLAUDE.md` and skills in `.claude/skills/`, and step 17 adds the check that blocks. One difference: the playbook lets Claude work with fewer approvals, but here you approve each command and commit by hand in GitHub Desktop. The article doesn't change what you build.
 
 **Official docs.** Keep these open while you build:
 
@@ -144,7 +150,7 @@ Review the code for anything unclear or unnecessary. Then write a short NOTES.md
 
 ## Practice questions
 
-> 📝 **Practice in the CCDV-F 1.1 style.** Fifteen scenario questions, written like the exam's: each has four options and one right answer. Answer them on your own, without AI and without your code open, in about two minutes each. Write your answers on one line in this step's `NOTES.md` (for example `Practice: 1 B, 2 D, 3 A, …`) before you open the answers, then mark them. They were written for this bootcamp, so they are not the exam's own questions, and they aren't graded: they add nothing to this step's submission checklist. If you miss one, read the book section its answer names. [Step 22](../step-22-know-the-exam/) brings your scores together by exam domain.
+> 📝 **Practice in the CCDV-F 1.1 style.** Fifteen scenario questions, written like the exam's: each has four options and one right answer. Answer them on your own, without AI and without your code open, in about two minutes each. Write your answers on one line in this step's `NOTES.md` (for example `Practice: 1 B, 2 D, 3 A, …`) before you open the answers, then mark them. They were written for this bootcamp, so they are not the exam's own questions, and they aren't graded: they add nothing to this step's submission checklist. If you miss one, read the book section its answer names. [Step 22](../step-22-know-the-exam/) brings your scores together by exam domain. Once you have answered on your own, you can also practise with the [practice-questions skill](../docs/practice-questions.md): ask it for `practice questions for step 1` and it asks one question at a time, marks your answer from the key and explains it, offers this step's book quiz questions, and can write new questions on the step's topics. In a class, practice questions are home work.
 
 **1.** A developer builds a remote MCP server on Cloudflare Workers with `createMcpHandler`. The handler is created once at module level, as it should be. To save time, they also create one `McpServer` at module level and register the tools there, instead of building a fresh server inside the handler's factory for each request. Under load tests with many concurrent users, some responses contain another user's greeting. What is the cause? *Choose one.*
 

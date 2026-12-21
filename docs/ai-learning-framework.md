@@ -44,6 +44,18 @@ What you couldn't explain or show in a defence, a challenge or a practice questi
 
 A finished project shows what was produced; a defence helps show what you understand. No single defence catches everything, which is why there is one at each milestone and an exam at the end.
 
+### What Defend means
+
+Defend doesn't mean you wrote every line yourself, or that you can recite every line AI wrote for you. It means you can show that you **understand** what you submitted, that you **checked** it, and that you **take responsibility** for it. In a defence, be ready to explain:
+
+- **Why:** why you chose this solution, and what problem it solves for the client.
+- **How it works:** the architecture at a high level, how the major components interact, and how data flows through them.
+- **What it can do:** the tools, resources, workflows and other MCP capabilities your server offers, and what each one returns.
+- **How you checked it:** how you tested and validated the result, and why you trust it.
+- **Its limits:** the risks and trade-offs, and what could go wrong.
+
+You don't need to know every line by heart, but you should be able to open any part when asked and walk through it: for example, where the tenant check happens, or why a tool rejects a bad input. Nobody expects you to become an expert in every detail overnight; you are expected to understand, verify and stand behind what you hand in.
+
 **What if you can't defend your work?** Your grader tells you what to improve. Go back to the reading your grader recommends and revise your work before you try again. The goal is to learn, not to pass on the first attempt.
 
 ## Why Panaversity teaches this way
