@@ -1,0 +1,102 @@
+import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpHandler } from "agents/mcp/server";
+import { env } from "cloudflare:workers";
+import { mcpResourceUrl } from "./auth";
+import { getAuth } from "./auth-instance";
+import { consentPage, invitationsPage, loginPage, selectCompanyPage } from "./pages";
+import { createServer } from "./server";
+import { resolveTenant, tenantFrom, toAuthInfo, type VerifiedClaims } from "./tenant";
+
+// Created once. The factory builds a fresh McpServer for every request and gets
+// the verified tenant context through the SDK's per-request
+// `authInfo`, which only the protected route below ever sets.
+const mcpHandler = createMcpHandler((ctx) => createServer(tenantFrom(ctx.authInfo)), { route: "/mcp" });
+
+/** A JSON-RPC error with an HTTP status, for callers we turn away at /mcp. */
+function mcpError(status: number, message: string): Response {
+  return Response.json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null }, { status });
+}
+
+// /mcp needs a valid access token. requireMcpAuth checks its signature against
+// Better Auth's keys, its issuer, its expiry and its audience (it must have
+// been issued for THIS server's /mcp, so a token for another server is
+// refused). With no token, or a bad one, it answers 401 with a
+// WWW-Authenticate header pointing at our protected-resource metadata: that is
+// how Claude and ChatGPT find out where to sign the user in.
+let protectedMcp: ((request: Request) => Promise<Response>) | undefined;
+function getProtectedMcp(): (request: Request) => Promise<Response> {
+  protectedMcp ??= requireMcpAuth(
+    getAuth(),
+    async (request, claims) => {
+      // Company, user, role and database, worked out once for the whole request.
+      const tenant = await resolveTenant(claims as VerifiedClaims, env.DB);
+      if ("denied" in tenant) return mcpError(tenant.status, tenant.denied);
+      const token = request.headers.get("authorization")?.replace(/^(Bearer|DPoP)\s+/i, "") ?? "";
+      return mcpHandler.fetch(request, { authInfo: toAuthInfo(tenant, claims as VerifiedClaims, token) });
+    },
+    { resource: mcpResourceUrl(env.BETTER_AUTH_URL) },
+  );
+  return protectedMcp;
+}
+
+// Browser-based MCP clients (such as the MCP Inspector) read these from another
+// origin, so they need CORS. They are public documents or token endpoints that
+// use no cookies, so allowing any origin exposes nothing private.
+const PUBLIC_CORS_PATHS = ["/.well-known/", "/api/auth/oauth2/token", "/api/auth/oauth2/register", "/api/auth/jwks"];
+
+function withPublicCors(response: Response): Response {
+  const cors = new Response(response.body, response);
+  cors.headers.set("access-control-allow-origin", "*");
+  cors.headers.set("access-control-expose-headers", "WWW-Authenticate, Mcp-Session-Id");
+  return cors;
+}
+
+function preflight(): Response {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "authorization, content-type, mcp-protocol-version, mcp-method, mcp-name, accept, dpop",
+      "access-control-max-age": "86400",
+    },
+  });
+}
+
+export default {
+  async fetch(request, env, ctx): Promise<Response> {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === "/mcp") {
+      // The CORS preflight carries no token, so it goes straight to the handler.
+      if (request.method === "OPTIONS") return mcpHandler(request, env, ctx);
+      return withPublicCors(await getProtectedMcp()(request));
+    }
+
+    // Better Auth: sign-in, OAuth endpoints and the discovery documents.
+    if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) {
+      const isPublic = PUBLIC_CORS_PATHS.some((p) => pathname.startsWith(p));
+      if (isPublic && request.method === "OPTIONS") return preflight();
+      const response = await getAuth().handler(request);
+      return isPublic ? withPublicCors(response) : response;
+    }
+
+    // The pages a person sees while connecting (src/pages.ts).
+    if (request.method === "GET") {
+      if (pathname === "/login") return loginPage();
+      if (pathname === "/consent") return consentPage();
+      if (pathname === "/select-company") return selectCompanyPage();
+      if (pathname === "/invitations") return invitationsPage();
+    }
+
+    // A friendly hint for anyone who opens the Worker's URL in a browser.
+    if (pathname === "/") {
+      return new Response(
+        "learn-mcp-step-07 is running. The MCP endpoint is at /mcp and needs sign-in (OAuth). Tools: describe_schema, answer_business_question, compare_designs, list_orders, get_sales_summary, create_order, list_my_companies, get_company_settings, and for admins update_company_settings, list_company_members, invite_member, remove_member.\n",
+        { headers: { "content-type": "text/plain; charset=utf-8" } },
+      );
+    }
+
+    return new Response("Not found\n", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;

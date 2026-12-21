@@ -1,0 +1,46 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "typecheck": "cf workers types && tsc",
+    "test": "vitest run",
+    "deploy": "cf deploy",
+    "db:migrate": "node --env-file=.env.step-07-dev scripts/migrate.ts",
+    "db:migrate:step-07": "node --env-file=.env.step-07 scripts/migrate.ts",
+    "db:check": "node --env-file=.env.step-07-dev scripts/check-database.ts",
+    "db:check:step-07": "node --env-file=.env.step-07 scripts/check-database.ts",
+    "db:connector-password": "node --env-file=.env.step-07-dev scripts/connector-password.ts dev",
+    "db:connector-password:step-07": "node --env-file=.env.step-07 scripts/connector-password.ts hyperdrive",
+    "db:seed": "node --env-file=.env.step-07-dev scripts/seed-my-company.ts",
+    "db:seed:step-07": "node --env-file=.env.step-07 scripts/seed-my-company.ts",
+    "db:provision-dedicated": "node --env-file=.env.step-07-dev scripts/provision-dedicated.ts",
+    "db:provision-dedicated:step-07": "node --env-file=.env.step-07 scripts/provision-dedicated.ts"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/core": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.1",
+    "better-auth": "1.7.30",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "1.11.1",
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.3",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.30",
+    "cf": "1.1.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}
