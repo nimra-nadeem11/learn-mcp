@@ -1,0 +1,8 @@
+{
+  "about": "Product-code questions: a user types the name and size printed on the pack. Used to compare search by words (every word of the request in the product name, like Postgres to_tsvector('simple', name) @@ plainto_tsquery('simple', request)) with search by meaning, before deciding on hybrid search.",
+  "questions": [
+    { "question": "Black Tea 950g", "expect": ["Black Tea 950g"] },
+    { "question": "dishwash bar 3pk", "expect": ["Dishwash Bar 3pk"] },
+    { "question": "chakki atta 10kg", "expect": ["Chakki Atta 10kg"] }
+  ]
+}
