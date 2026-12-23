@@ -1,12 +1,23 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { registerCompanyTools } from "./company-tools";
 import { registerSearchTools } from "./search-tools";
-import { PAGE_MAX, createOrder, createOrderOutput, listOrders, listOrdersOutput } from "./orders";
+import {
+  FORM_LIST_MAX,
+  PAGE_MAX,
+  createOrder,
+  createOrderOutput,
+  listOrders,
+  listOrdersOutput,
+  orderFormOptions,
+  orderFormOutput,
+} from "./orders";
+import { WIDGETS, registerWidgets } from "./widgets";
 import {
   COMPARISONS,
   GROUPINGS,
-  QUESTIONS,
+  ASKABLE_QUESTIONS,
   answerBusinessQuestion,
   answerOutput,
   compareDesigns,
@@ -32,13 +43,10 @@ const describeSchemaInput = z.strictObject({});
 
 const answerInput = z.strictObject({
   question: z
-    .enum(QUESTIONS)
+    .enum(ASKABLE_QUESTIONS)
     .describe(
       [
         "Which question to answer:",
-        "monthly_revenue (revenue and orders per month),",
-        "top_products (products by revenue),",
-        "best_customers (customers by revenue),",
         "revenue_by_category,",
         "revenue_by_city (by the customer's city),",
         "average_order_value (average, smallest and largest order),",
@@ -76,6 +84,9 @@ const summaryInput = z.strictObject({
   to: isoDate.optional().describe("Last day to include, YYYY-MM-DD. Leave out for all history."),
   limit: z.number().int().min(1).max(50).default(12).describe("How many products or customers to return, from 1 to 50. Defaults to 12. At least 36 months are returned whatever the limit."),
 });
+
+// The form takes nothing: the company is the signed-in user's, never an input.
+const orderFormInput = z.strictObject({});
 
 const createOrderInput = z.strictObject({
   customer: z.string().trim().min(1).max(100).describe("The customer's full name, as it appears in the company's customer list."),
@@ -154,7 +165,7 @@ export function createServer(tenant: TenantContext): McpServer {
     {
       title: "Answer a sales question",
       description:
-        "Answers one of ten fixed questions about the user's company's sales, such as revenue per month, top products, best customers or revenue by city, optionally for a date range. Use this whenever the user asks about their sales figures, customers or products. Pick the closest question from the list; if none fits, tell the user which questions you can answer. Amounts are in Pakistani rupees (PKR).",
+        "Answers one of seven fixed questions about the user's company's sales, such as revenue by city, slow-moving products or inactive customers, optionally for a date range, as a table of rows. For sales totals by month, product or customer, or any chart, use get_sales_summary instead. Pick the closest question from the list; if none fits, tell the user which questions you can answer. Amounts are in Pakistani rupees (PKR).",
       inputSchema: answerInput,
       outputSchema: answerOutput,
       annotations: READ_ONLY,
@@ -200,15 +211,17 @@ export function createServer(tenant: TenantContext): McpServer {
     },
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "list_orders",
     {
       title: "List orders",
       description:
-        "Lists the user's company's orders, newest first, one page at a time, with each order's number, date, customer and total. Filter by date range, customer or product. Use this when the user wants to see, find or check individual orders. The answer says how many orders match in all; to continue, call again with nextCursor and the same filters. For totals by month, product or customer, use get_sales_summary instead of adding up pages.",
+        "Lists the user's company's orders, newest first, one page at a time, with each order's number, date, customer and total, and shows them in an interactive orders table with a Next page button. Filter by date range, customer or product. Use this when the user wants to see, find or check individual orders. The answer says how many orders match in all; to continue, call again with nextCursor and the same filters. For totals by month, product or customer, use get_sales_summary instead of adding up pages.",
       inputSchema: listOrdersInput,
       outputSchema: listOrdersOutput,
       annotations: READ_ONLY,
+      _meta: { ui: { resourceUri: WIDGETS.ordersTable.uri } },
     },
     async ({ from, to, customer, product, limit, cursor }) => {
       const badDates = wrongWayRound(from, to);
@@ -226,15 +239,17 @@ export function createServer(tenant: TenantContext): McpServer {
     },
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "get_sales_summary",
     {
-      title: "Summarize sales",
+      title: "Sales summary chart by month, product or customer",
       description:
-        "Totals the user's company's sales by month, product or customer, optionally for a date range, together with the overall number of orders and revenue. Use this for totals, trends and comparisons. For individual orders use list_orders, and for other questions, such as slow-moving products or inactive customers, use answer_business_question. Amounts are in Pakistani rupees (PKR).",
+        "Shows a bar chart of the user's company's sales totals by month, product or customer (top-selling products, best customers, monthly revenue), optionally for a date range, together with the overall number of orders and revenue. Use this for totals, trends, charts and comparisons. For individual orders use list_orders, and for other questions, such as slow-moving products or inactive customers, use answer_business_question. Amounts are in Pakistani rupees (PKR).",
       inputSchema: summaryInput,
       outputSchema: summaryOutput,
       annotations: READ_ONLY,
+      _meta: { ui: { resourceUri: WIDGETS.salesChart.uri } },
     },
     async ({ groupBy, from, to, limit }) => {
       const badDates = wrongWayRound(from, to);
@@ -271,6 +286,31 @@ export function createServer(tenant: TenantContext): McpServer {
     },
   );
 
+  registerAppTool(
+    server,
+    "open_order_form",
+    {
+      title: "Open the order form",
+      description:
+        "Opens an interactive order form where the user picks a customer and products from their company's own lists, enters quantities and submits the order themselves. Use this when the user wants to enter or add an order but hasn't given every detail, or asks for a form. It records nothing by itself: the order is saved only when the user presses Submit in the form, which calls create_order. If the user has already given the customer, products and quantities, call create_order directly instead.",
+      inputSchema: orderFormInput,
+      outputSchema: orderFormOutput,
+      annotations: READ_ONLY,
+      _meta: { ui: { resourceUri: WIDGETS.orderForm.uri } },
+    },
+    async () => {
+      try {
+        const result = await forTenant(tenant, (tx) => orderFormOptions(tx, tenant.orgId));
+        const more = result.truncated ? ` Only the first ${FORM_LIST_MAX} of each are listed.` : "";
+        const text = `The order form is open, with ${result.customers.length} customer(s) and ${result.products.length} product(s) to choose from.${more} Nothing is recorded until the user submits the form. If no form is shown, ask the user for the customer, products and quantities, then call create_order.`;
+        return { content: [{ type: "text", text }], structuredContent: result };
+      } catch (error) {
+        return toolFailure("open_order_form", tenant, error);
+      }
+    },
+  );
+
+  registerWidgets(server);
   registerCompanyTools(server, tenant);
   registerSearchTools(server, tenant);
 

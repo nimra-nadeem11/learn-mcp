@@ -98,7 +98,7 @@ describe("no tool takes a company or a user as input", () => {
     const token = await connect(await signUp("Company Namer"));
     const other = await signUp("Company Other");
     const valid: Record<string, Record<string, unknown>> = {
-      answer_business_question: { question: "top_products" },
+      answer_business_question: { question: "slow_moving_products" },
       compare_designs: { question: "customer_cities" },
       get_sales_summary: { groupBy: "month" },
       update_company_settings: { currency: "USD" },

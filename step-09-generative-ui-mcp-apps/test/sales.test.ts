@@ -23,7 +23,7 @@ describe("tools/list", () => {
     const tools = reply.result.tools as { name: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean } }[];
     expect(tools.map((t) => t.name).sort()).toEqual([
       "add_policy_document", "answer_business_question", "compare_designs", "create_order", "describe_schema", "find_products", "get_company_settings",
-      "get_sales_summary", "invite_member", "list_company_members", "list_my_companies", "list_orders", "remove_member", "search_sales_policy",
+      "get_sales_summary", "invite_member", "list_company_members", "list_my_companies", "list_orders", "open_order_form", "remove_member", "search_sales_policy",
       "update_company_settings",
     ]);
     const writers = ["add_policy_document", "create_order", "invite_member", "remove_member", "update_company_settings"];
@@ -64,8 +64,15 @@ describe("describe_schema", () => {
 });
 
 describe("answer_business_question", () => {
-  it("answers monthly revenue for the whole year", async () => {
-    const reply = await callTool(seededToken, "answer_business_question", { question: "monthly_revenue" });
+  it("leaves totals by month, product and customer to get_sales_summary, which charts them", async () => {
+    for (const question of ["monthly_revenue", "top_products", "best_customers"]) {
+      const reply = await callTool(seededToken, "answer_business_question", { question });
+      expect(reply.error ?? reply.result?.isError, question).toBeTruthy();
+    }
+  });
+
+  it("get_sales_summary answers monthly revenue for the whole year", async () => {
+    const reply = await callTool(seededToken, "get_sales_summary", { groupBy: "month" });
     const rows = reply.result.structuredContent.rows as { month: string; revenue_pkr: number }[];
     expect(rows).toHaveLength(12);
     expect(rows[0]!.month).toBe("2026-01");
@@ -73,8 +80,8 @@ describe("answer_business_question", () => {
     expect(total).toBeCloseTo(5_533_930, 2);
   });
 
-  it("ranks best customers and honours the limit and date range", async () => {
-    const reply = await callTool(seededToken, "answer_business_question", { question: "best_customers", limit: 3, from: "2026-07-01", to: "2026-12-31" });
+  it("get_sales_summary ranks best customers and honours the limit and date range", async () => {
+    const reply = await callTool(seededToken, "get_sales_summary", { groupBy: "customer", limit: 3, from: "2026-07-01", to: "2026-12-31" });
     const rows = reply.result.structuredContent.rows as { customer: string; revenue_pkr: number }[];
     expect(rows).toHaveLength(3);
     expect(rows[0]!.revenue_pkr).toBeGreaterThanOrEqual(rows[1]!.revenue_pkr);
@@ -88,10 +95,10 @@ describe("answer_business_question", () => {
     expect(tea).toMatchObject({ different_prices: 3, catalog_price_pkr: 1750 });
   });
 
-  it("answers every one of the ten questions without an error", async () => {
+  it("answers every one of the seven questions without an error", async () => {
     const list = await rpc(seededToken, "tools/list", {});
     const questions = list.result.tools.find((t: { name: string }) => t.name === "answer_business_question").inputSchema.properties.question.enum as string[];
-    expect(questions).toHaveLength(10);
+    expect(questions).toHaveLength(7);
     for (const question of questions) {
       const reply = await callTool(seededToken, "answer_business_question", { question });
       expect(reply.result.isError, question).toBeFalsy();
@@ -105,7 +112,7 @@ describe("answer_business_question", () => {
   });
 
   it("gives a recoverable error when the dates are the wrong way round", async () => {
-    const reply = await callTool(seededToken, "answer_business_question", { question: "top_products", from: "2026-12-01", to: "2026-01-01" });
+    const reply = await callTool(seededToken, "answer_business_question", { question: "revenue_by_city", from: "2026-12-01", to: "2026-01-01" });
     expect(reply.result.isError).toBe(true);
     expect(reply.result.content[0].text).toContain("after the end date");
   });
@@ -131,7 +138,7 @@ describe("tenant isolation", () => {
   it("gives a company with no sales data empty answers, never another company's", async () => {
     const schema = await callTool(emptyToken, "describe_schema", {});
     for (const table of schema.result.structuredContent.tables) expect(table.rowsInYourCompany).toBe(0);
-    const best = await callTool(emptyToken, "answer_business_question", { question: "best_customers" });
+    const best = await callTool(emptyToken, "answer_business_question", { question: "repeat_customers" });
     expect(best.result.structuredContent.rows).toEqual([]);
     const compare = await callTool(emptyToken, "compare_designs", { question: "customer_cities" });
     expect(compare.result.structuredContent.flat.rows).toEqual([]);
@@ -143,9 +150,9 @@ describe("tenant isolation", () => {
     const inSeeded = await connect(helper, seeded.personalOrgId);
     const inOwn = await connect(helper, helper.personalOrgId);
 
-    const there = await callTool(inSeeded, "answer_business_question", { question: "best_customers" });
+    const there = await callTool(inSeeded, "answer_business_question", { question: "repeat_customers" });
     expect(there.result.structuredContent.rows.length).toBeGreaterThan(0);
-    const own = await callTool(inOwn, "answer_business_question", { question: "best_customers" });
+    const own = await callTool(inOwn, "answer_business_question", { question: "repeat_customers" });
     expect(own.result.structuredContent.rows).toEqual([]);
   });
 });

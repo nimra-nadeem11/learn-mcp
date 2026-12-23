@@ -224,7 +224,7 @@ describe("acting as one company, reaching for another", () => {
       const { me, victim } = sides();
       const calls: [string, Record<string, unknown>][] = [
         ["describe_schema", {}],
-        ["answer_business_question", { question: "best_customers" }],
+        ["answer_business_question", { question: "repeat_customers" }],
         ["answer_business_question", { question: "revenue_by_city" }],
         ["compare_designs", { question: "customer_cities" }],
         ["list_orders", { from: "2026-12-01", to: "2026-12-01" }],
@@ -241,7 +241,7 @@ describe("acting as one company, reaching for another", () => {
         expectNothingOf(victim, result, tool);
       }
       // The same question does find the caller's own secret, so the check above can fail.
-      expect(JSON.stringify(await callTool(me.token, "answer_business_question", { question: "best_customers" }))).toContain(me.secret);
+      expect(JSON.stringify(await callTool(me.token, "get_sales_summary", { groupBy: "customer", limit: 5 }))).toContain(me.secret);
     });
 
     it("a search never returns another company's passage or product, even asked in its exact words", async () => {

@@ -120,6 +120,20 @@ export const QUESTIONS = [
 ] as const;
 export type Question = (typeof QUESTIONS)[number];
 
+// The questions answer_business_question offers the model. Totals by month, product
+// and customer are left out on purpose: get_sales_summary answers them with a chart
+// (step 9), and with two tools for the same question the model kept picking the one
+// without a chart. get_sales_summary still runs those three queries itself.
+export const ASKABLE_QUESTIONS = [
+  "revenue_by_category",
+  "revenue_by_city",
+  "average_order_value",
+  "repeat_customers",
+  "slow_moving_products",
+  "price_history",
+  "inactive_customers",
+] as const satisfies readonly Question[];
+
 interface Params {
   from: string | null;
   to: string | null;

@@ -83,10 +83,11 @@ describe("data matrix: every tool, signed in", () => {
   // One entry per tool: a new tool without one fails the first test below.
   const CALLS: Record<string, Record<string, unknown>[]> = {
     describe_schema: [{}],
-    answer_business_question: [{ question: "best_customers" }, { question: "top_products" }, { question: "revenue_by_city" }],
+    answer_business_question: [{ question: "repeat_customers" }, { question: "slow_moving_products" }, { question: "revenue_by_city" }],
     compare_designs: [{ question: "customer_cities" }, { question: "product_categories" }, { question: "revenue_by_category" }],
     list_orders: [{}, { customer: MARK }, { product: MARK }],
     get_sales_summary: [{ groupBy: "month" }, { groupBy: "product" }, { groupBy: "customer" }],
+    open_order_form: [{}],
     create_order: [{ customer: `No ${MARK.slice(0, 3)} shop`, items: [{ product: "Black Tea 950g", quantity: 1 }] }],
     list_company_members: [{}],
     list_my_companies: [{}],

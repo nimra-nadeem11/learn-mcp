@@ -103,6 +103,36 @@ export async function listOrders(tx: Tx, orgId: string, filters: OrderFilters): 
   };
 }
 
+// ----------------------------------------------------------------- open_order_form
+
+// The order form's drop-downs: the company's own customers and products, so the
+// user picks names that exist instead of typing them. Capped, so a big catalog
+// can't swell the tool result past what a host accepts (the form then says so).
+export const FORM_LIST_MAX = 200;
+
+export const orderFormOutput = z.object({
+  customers: z.array(z.object({ name: z.string(), city: z.string() })).describe("The company's customers, by name."),
+  products: z.array(z.object({ name: z.string(), listPricePkr: z.number() })).describe("The company's catalog, by name, with today's price in PKR."),
+  truncated: z.boolean().describe(`True if the company has more than ${FORM_LIST_MAX} customers or products, so not all are listed.`),
+});
+
+export async function orderFormOptions(tx: Tx, orgId: string): Promise<z.infer<typeof orderFormOutput>> {
+  // One more than the cap, to know whether anything was left out.
+  const customers = await tx.query<{ name: string; city: string }>(
+    "SELECT name, city FROM customers WHERE org_id = $1 ORDER BY name LIMIT $2",
+    [orgId, FORM_LIST_MAX + 1],
+  );
+  const products = await tx.query<{ name: string; list_price: string }>(
+    "SELECT name, list_price FROM products WHERE org_id = $1 ORDER BY name LIMIT $2",
+    [orgId, FORM_LIST_MAX + 1],
+  );
+  return {
+    customers: customers.rows.slice(0, FORM_LIST_MAX),
+    products: products.rows.slice(0, FORM_LIST_MAX).map((p) => ({ name: p.name, listPricePkr: Number(p.list_price) })),
+    truncated: customers.rows.length > FORM_LIST_MAX || products.rows.length > FORM_LIST_MAX,
+  };
+}
+
 // ------------------------------------------------------------------- create_order
 
 export interface NewOrder {
