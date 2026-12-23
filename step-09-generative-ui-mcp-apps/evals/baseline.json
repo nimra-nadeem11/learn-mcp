@@ -1,0 +1,23 @@
+{
+  "about": "The lowest numbers the question sets may score (policies: retrieval.json; products: products.json). CI fails below them, or above maxUnrelatedShown. Raise a number when retrieval improves; lower one only with a reason written in NOTES.md.",
+  "test": {
+    "foundInTop3": 7,
+    "abstainedCorrectly": 3
+  },
+  "bge-m3": {
+    "foundInTop3": 10,
+    "abstainedCorrectly": 3
+  },
+  "products": {
+    "test": {
+      "found": 6,
+      "abstainedCorrectly": 2,
+      "maxUnrelatedShown": 12
+    },
+    "bge-m3": {
+      "found": 7,
+      "abstainedCorrectly": 2,
+      "maxUnrelatedShown": 6
+    }
+  }
+}
