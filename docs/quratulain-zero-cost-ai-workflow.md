@@ -171,17 +171,16 @@ Your code stays on your computer, and after the download it works without intern
 
 **Which to use.** Start with Route 1. Switch to Route 2 for private or client work. Stockroom is a made-up client, so its work is safe on Route 1. A real client's code is not, unless the client has approved the provider.
 
-**How free compares with a paid model.** Claude Opus 5.5, the paid comparison, costs $4 per million input tokens and $20 per million output tokens ([Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing)). Published benchmark figures, higher is better:
+**How free compares with a paid model.** Claude Opus 5.6, the paid comparison, costs $4 per million input tokens and $20 per million output tokens ([Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing)). Published benchmark figures, higher is better:
 
-| Benchmark | Claude Opus 5.5 (paid) | DeepSeek V4.1 Flash 1214 (free, hosted) | Muse Glimmer 1.5 (free, local) |
+| Benchmark | Claude Opus 5.6 (paid) | DeepSeek V4.1 Flash 1214 (free, hosted) | Muse Glimmer 1.5 (free, local) |
 | --- | --- | --- | --- |
-| Terminal-Bench 4.1 | 66.4 | 61.1 | 34.9 |
-| Terminal-Bench Science 0.1 | 63.3 | 46.5 | 18.1 |
-| OSWorld V2.1 | 87.2 | 83.3 | not compared |
-| SWE-sweep | 10.1 | 13.1 | not compared |
+| Terminal-Bench 4.1 | 73.0 | 61.1 | 34.9 |
+| Terminal-Bench Science 0.1 | 79.3 | 46.5 | 18.1 |
+| OSWorld V2.1 | 89.9 | 83.3 | not compared |
 | DeepSWE v1.1 | not compared | about 80.5 | 74.1 |
 
-The Opus and DeepSeek figures were published with [DeepSeek's 14 December release](https://venturebeat.com/ai/deepseek-v4-1-flash-1214-arrives-as-open-weights-under-mit-license-with-autonomous-desktop-control/); the Glimmer figures are Meta's and [Artificial Analysis's](https://artificialanalysis.ai/models/muse-glimmer-1-5). Each vendor ran its own tests with its own settings, so read them as a rough guide. The paid model still leads on long, hard work, and the free hosted model comes close on much of it. Your own test matters more: give a new model a piece of a step you have already finished, and check its work with the step's checks.
+The first two Opus figures are from [Anthropic's launch page](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6), and the third is as [LLM Stats reports it](https://llm-stats.com/blog/research/claude-opus-5-6-sonnet-5-6-launch), from part of the OSWorld test set only. The DeepSeek figures were published with [DeepSeek's 14 December release](https://venturebeat.com/ai/deepseek-v4-1-flash-1214-arrives-as-open-weights-under-mit-license-with-autonomous-desktop-control/); the Glimmer figures are Meta's and [Artificial Analysis's](https://artificialanalysis.ai/models/muse-glimmer-1-5). Each vendor ran its own tests with its own settings, so read them as a rough guide. The paid model still leads on long, hard work, and the free hosted model comes close on much of it. Your own test matters more: give a new model a piece of a step you have already finished, and check its work with the step's checks.
 
 ## Set up your free AI agent safely
 
