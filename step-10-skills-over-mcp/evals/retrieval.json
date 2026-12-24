@@ -1,0 +1,18 @@
+{
+  "about": "The retrieval question set (book lesson 19.16). Each question is asked as one company, in a user's own words. expect is the document and line that must come back in the top three, or \"abstain\" when the company's policies don't answer it. Line numbers are lines of the files in policies/. Change a policy, and update its expected lines here in the same change.",
+  "questions": [
+    {"company": "distributor", "question": "Can I give a brand-new shop 15% off their first order?", "expect": {"document": "discounts", "line": 4}},
+    {"company": "distributor", "question": "Who has to sign off if I want to give a customer 18% off?", "expect": {"document": "discounts", "line": 5}},
+    {"company": "distributor", "question": "A customer opened a pack of tea and now wants to send it back. Is that allowed?", "expect": {"document": "returns", "line": 4}},
+    {"company": "distributor", "question": "How many days does a regular shop get to pay its bill?", "expect": {"document": "credit-terms", "line": 3}},
+    {"company": "distributor", "question": "A shop still hasn't paid us after 50 days. Can they place another order?", "expect": {"document": "credit-terms", "line": 6}},
+    {"company": "distributor", "question": "What is the best month to plant wheat in Punjab?", "expect": "abstain"},
+    {"company": "distributor", "question": "Does our company policy say anything about giving staff paid leave on Eid?", "expect": "abstain"},
+    {"company": "retailer", "question": "Can I give a brand-new loyalty member 15% off?", "expect": {"document": "discounts", "line": 4}},
+    {"company": "retailer", "question": "What is the biggest discount any sale can ever get?", "expect": {"document": "discounts", "line": 6}},
+    {"company": "retailer", "question": "A customer paid by card last week and wants cash back for biscuits. Can we give it?", "expect": {"document": "returns", "line": 5}},
+    {"company": "retailer", "question": "Can a school buy from us now and pay later?", "expect": {"document": "credit-terms", "line": 4}},
+    {"company": "retailer", "question": "A customer wants to pay 150,000 rupees by JazzCash. What do we need from them?", "expect": {"document": "credit-terms", "line": 7}},
+    {"company": "retailer", "question": "How do I reset the password of my email account?", "expect": "abstain"}
+  ]
+}

@@ -1,0 +1,75 @@
+/* Shared look for every Stockroom widget.
+   The host (Claude, ChatGPT) sends its own colours and fonts as standard MCP Apps
+   CSS variables (useHostStyles applies them to <html>). Each var() below has a
+   fallback, so a host that sends none still gets a readable widget, and the dark
+   fallbacks follow the host's theme through the data-theme attribute. */
+
+:root {
+  color-scheme: light dark;
+  --sr-bg: var(--color-background-primary, #ffffff);
+  --sr-bg-alt: var(--color-background-secondary, #f5f5f4);
+  --sr-text: var(--color-text-primary, #1c1917);
+  --sr-muted: var(--color-text-secondary, #57534e);
+  --sr-border: var(--color-border-primary, #e7e5e4);
+  --sr-accent: var(--color-text-info, #1d4ed8);
+  --sr-danger: var(--color-text-danger, #b91c1c);
+  --sr-success: var(--color-text-success, #15803d);
+  --sr-radius: var(--border-radius-md, 8px);
+  --sr-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+
+:root[data-theme="dark"] {
+  --sr-bg: var(--color-background-primary, #1c1917);
+  --sr-bg-alt: var(--color-background-secondary, #292524);
+  --sr-text: var(--color-text-primary, #f5f5f4);
+  --sr-muted: var(--color-text-secondary, #a8a29e);
+  --sr-border: var(--color-border-primary, #44403c);
+  --sr-accent: var(--color-text-info, #93c5fd);
+  --sr-danger: var(--color-text-danger, #fca5a5);
+  --sr-success: var(--color-text-success, #86efac);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 12px;
+  font: 14px/1.45 var(--sr-font);
+  color: var(--sr-text);
+  background: var(--sr-bg);
+}
+
+h1 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+.muted { color: var(--sr-muted); font-size: 12px; }
+.error { color: var(--sr-danger); }
+.success { color: var(--sr-success); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--sr-border); text-align: left; }
+th { font-size: 12px; color: var(--sr-muted); font-weight: 600; }
+
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: var(--sr-radius);
+  border: 1px solid var(--sr-border);
+  background: var(--sr-bg-alt);
+  color: var(--sr-text);
+  cursor: pointer;
+}
+button.primary { background: var(--sr-accent); color: var(--sr-bg); border-color: var(--sr-accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--sr-accent); outline-offset: 1px; }
+
+select, input {
+  font: inherit;
+  padding: 5px 8px;
+  border-radius: var(--sr-radius);
+  border: 1px solid var(--sr-border);
+  background: var(--sr-bg);
+  color: var(--sr-text);
+}
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
