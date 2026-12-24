@@ -93,6 +93,7 @@ describe("data matrix: every tool, signed in", () => {
     list_my_companies: [{}],
     get_company_settings: [{}],
     update_company_settings: [{ fiscalYearStartMonth: 1 }],
+    update_company_playbook: [{ salesTargets: "Monthly target 1,000,000 PKR." }],
     invite_member: [{ email: "matrix-guest@example.com" }],
     remove_member: [{ email: "nobody@example.com" }],
     search_sales_policy: [{ question: `Do ${MARK} customers get 50% off?` }, { question: "discount" }],

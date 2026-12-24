@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { MEMBERS_MAX, inviteMember, listCompanyMembers, listMyCompanies, memberSchema, myCompanySchema, removeMember } from "./members";
+import { playbookSchema, updatePlaybook } from "./playbook";
 import { getSettings, settingsSchema, updateSettings, type CompanySettings } from "./settings";
 import type { TenantContext } from "./tenant";
 import { adminsOnly, toolError, toolFailure } from "./tool-errors";
@@ -27,6 +28,14 @@ const updateSettingsInput = z.strictObject({
     .optional()
     .describe("Orders of this total or more count as large orders. Leave out to keep it as it is."),
 });
+
+// Every part is optional: an admin changes one part without retyping the others.
+const updatePlaybookInput = z.strictObject({
+  salesTargets: playbookSchema.shape.salesTargets.optional(),
+  productTerms: playbookSchema.shape.productTerms.optional(),
+  signOffSteps: playbookSchema.shape.signOffSteps.optional(),
+});
+const playbookOutput = playbookSchema.extend({ updatedAt: z.string().describe("When the playbook was last changed, as an ISO date and time.") });
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -180,6 +189,32 @@ export function registerCompanyTools(server: McpServer, tenant: TenantContext): 
         return { content: [{ type: "text", text: `${removed.email} was removed from your company. Their next call will be refused.` }], structuredContent: removed };
       } catch (error) {
         return toolFailure("remove_member", tenant, error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "update_company_playbook",
+    {
+      title: "Change the company playbook",
+      description:
+        "Changes the user's company's sales playbook for everyone in the company: its sales targets, product terms and sign-off steps, served to the company as the company-playbook skill. Give only the parts to change; an empty text or list clears that part. It stores plain facts, not instructions to the AI. Only company admins may use it; for anyone else it returns an error that says so. Use this only when the user clearly asks for the change, and show them the new text first.",
+      inputSchema: updatePlaybookInput,
+      outputSchema: playbookOutput,
+      annotations: CHANGES_DATA,
+    },
+    async (change) => {
+      const refused = adminsOnly(tenant, "change its playbook");
+      if (refused) return refused;
+      if (Object.values(change).every((value) => value === undefined)) {
+        return toolError("Nothing was given, so nothing was changed. Give at least one of salesTargets, productTerms or signOffSteps.");
+      }
+      try {
+        const saved = await updatePlaybook(tenant, change);
+        const text = `Saved. The company-playbook skill now has ${saved.signOffSteps.length} sign-off step(s). AI apps that loaded the old playbook will ask to approve the new one.`;
+        return { content: [{ type: "text", text }], structuredContent: saved };
+      } catch (error) {
+        return toolFailure("update_company_playbook", tenant, error);
       }
     },
   );

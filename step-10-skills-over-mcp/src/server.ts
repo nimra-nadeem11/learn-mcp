@@ -14,6 +14,7 @@ import {
   orderFormOutput,
 } from "./orders";
 import { WIDGETS, registerWidgets } from "./widgets";
+import { registerSkills } from "./skills";
 import {
   COMPARISONS,
   GROUPINGS,
@@ -311,6 +312,7 @@ export function createServer(tenant: TenantContext): McpServer {
   );
 
   registerWidgets(server);
+  registerSkills(server, tenant);
   registerCompanyTools(server, tenant);
   registerSearchTools(server, tenant);
 

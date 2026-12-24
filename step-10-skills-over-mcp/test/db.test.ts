@@ -30,6 +30,6 @@ describe("forTenant", () => {
 describe("migrations", () => {
   it("are recorded by the runner", async () => {
     const files = await asRole("postgres", async (c) => (await c.query<{ filename: string }>("SELECT filename FROM schema_migrations ORDER BY filename")).rows.map((r) => r.filename));
-    expect(files.slice(-2)).toEqual(["0009_policy_search.sql", "0010_policy_vector_index.sql"]);
+    expect(files.slice(-2)).toEqual(["0010_policy_vector_index.sql", "0011_company_playbook.sql"]);
   });
 });

@@ -102,6 +102,7 @@ describe("no tool takes a company or a user as input", () => {
       compare_designs: { question: "customer_cities" },
       get_sales_summary: { groupBy: "month" },
       update_company_settings: { currency: "USD" },
+      update_company_playbook: { salesTargets: "Monthly target 1,000,000 PKR." },
       invite_member: { email: "guest@example.com" },
       remove_member: { email: "guest@example.com" },
       create_order: { customer: "Rehman Traders", items: [{ product: "Black Tea 950g", quantity: 1 }] },
