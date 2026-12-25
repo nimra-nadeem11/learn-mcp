@@ -136,6 +136,15 @@ You set it up once, in [Step 00](../step-00-readiness-check/README.md), followin
 5. **Work in threads,** one new thread for each step, inside the step's folder.
 6. **Open the same folder in VS Code** if you want to read or edit the files yourself, beside Claude.
 
+**Local or cloud? Choose by the job.** Work locally when you want more control: you can watch the work as it happens, stop it and correct it. That suits most steps here, because you are learning the work as you do it. Use a cloud session for work that can run on its own in the background, when you have checks that show whether it is right and the files may be stored there. For example, it can review your finished steps against their checklists while you do something else. Either way, you read the changes before they join your work.
+
+Know two limits before you choose the cloud:
+
+- **Your keys aren't there.** A cloud session works on a copy of your fork, so files Git ignores, such as `.dev.vars`, don't reach it. Keep work that needs those keys local, and never commit a key to get around this.
+- **Your permission rules may not apply.** A Claude project's cloud threads [don't use the permission rules](https://code.claude.com/docs/en/claude-projects) in the repo's `.claude/settings.json`. A rule that blocks a commit or a push on your computer won't block it there, so check the branch before you merge it.
+
+[How the creator of Claude Code works](https://agentfactory.panaversity.org/building-ai-workers/agentic-coding/how-the-creator-of-claude-code-works/) shows an expert who works mostly in the cloud, and the safeguards behind it.
+
 **The method outlasts the tools.** These are the tools we use as of November 2026. If one changes, keep the role and swap the tool.
 
 | Role | Our tool today |
