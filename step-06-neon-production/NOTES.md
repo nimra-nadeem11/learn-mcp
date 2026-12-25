@@ -1,5 +1,7 @@
 **Live MCP URL:** `https://learn-mcp-step-06.nimra-mcp.workers.dev/mcp`
 
+> **Note (2026-12-25):** the Hyperdrive config `learn-mcp-step-06` was deleted while building step 11. The Cloudflare free plan allows 10 Hyperdrive configs per account, and all 10 were in use by steps 06 to 11, so step 11's second database could not get one. Since then the step 06 Worker still runs and still answers sign-in, but its data tools can't reach Neon. The code, tests and Neon branches `step-06` and `step-06-dev` are unchanged; recreating the Hyperdrive config (and putting its new id in `cloudflare.config.ts`) would bring the live tools back.
+
 # Step 06 notes: Production data tools on Neon
 
 ## Setup decisions
