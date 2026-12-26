@@ -2,6 +2,8 @@
 
 > **Note (2026-12-26):** the Hyperdrive configs `learn-mcp-step-08` and `learn-mcp-step-08-dedicated-1` were deleted while building step 13. The Cloudflare free plan allows 10 Hyperdrive configs per account, and all 10 were in use by steps 08 to 12, so step 13's two databases could not get one. Since then the step 08 Worker still runs and still answers sign-in, but its data tools can't reach Neon. The code, tests and Neon branches are unchanged; recreating the two Hyperdrive configs (and putting their new ids in `cloudflare.config.ts`) would bring the live tools back.
 
+> **Note (2026-12-26):** the D1 sign-in database `learn-mcp-step-08-auth` was also deleted, while building step 14. The free plan allows 10 D1 databases, all 10 were in use, and step 14 needs its own sign-in database. Since then the step 08 Worker can no longer sign anyone in. Creating a new D1 database, applying `migrations/` to it and putting its id in `cloudflare.config.ts` would bring sign-in back.
+
 # Step 08 notes: Search by meaning with pgvector
 
 Two new tools: `search_sales_policy` (answers from the company's own sales policies, citing document and line, or abstains) and `find_products` (finds products by what they are for, not by their names). Admins also get `add_policy_document`. Everything lives in the same Neon tables, under the same forced row-level security as the sales data.

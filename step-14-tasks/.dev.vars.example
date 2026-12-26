@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
+# The Worker's only secret. Generate your own, for example:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+# Deployed: npx cf workers secrets update BETTER_AUTH_SECRET (a different value).
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
