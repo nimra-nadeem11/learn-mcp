@@ -2,6 +2,8 @@
 
 # Step 05 notes: Relational databases and normal forms with Neon
 
+> **Note (2026-12-26):** the D1 sign-in database `learn-mcp-step-05-auth` was deleted while building step 15. The free plan allows 10 D1 databases, all 10 were in use, and step 15 needs its own sign-in database. Since then the step 05 Worker can no longer sign anyone in. Creating a new D1 database, applying `migrations/` to it and putting its id in the step's config would bring sign-in back.
+
 ## Setup decisions
 
 - **Still on Wrangler.** `AGENTS.md` asks new steps to move to the Cloudflare CLI (`cf`). My steps 1 to 4 are on Wrangler and working, and this step already brings a lot that is new (Neon, SQL, normal forms, migrations), so I kept Wrangler on purpose and will move to `cf` in a later step.
