@@ -1,5 +1,7 @@
 **Live MCP URL:** `https://learn-mcp-step-07.nimra-mcp.workers.dev/mcp`
 
+> **Note (2026-12-25):** the Hyperdrive configs `learn-mcp-step-07` and `learn-mcp-step-07-dedicated-1` were deleted while building step 12. The Cloudflare free plan allows 10 Hyperdrive configs per account, and all 10 were in use by steps 07 to 11, so step 12's two databases could not get one. Since then the step 07 Worker still runs and still answers sign-in, but its data tools can't reach Neon. The code, tests and Neon branches are unchanged; recreating the two Hyperdrive configs (and putting their new ids in `cloudflare.config.ts`) would bring the live tools back.
+
 # Step 07 notes: Multi-tenancy
 
 The full decision record, with the comparison of the three models, is in [TENANCY.md](TENANCY.md). These notes record how I set the step up and what I tested live.
