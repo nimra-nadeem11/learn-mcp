@@ -1,0 +1,148 @@
+# CI/CD for step 18 (plan.md section 4).
+#
+#   every push or pull request that touches the step -> test (no secrets needed)
+#   a push to main, once test passes                 -> deploy-staging, then a smoke test
+#   then                                             -> eval-gate on staging
+#   then, after Nimra approves in GitHub             -> deploy-production, then a smoke test
+#
+# Each deploy job builds once with `cf build --mode <mode>` and deploys exactly that build
+# with `cf deploy --prebuilt`. A build records its mode, so staging and production each
+# get their own build of the same commit.
+#
+# Repository secrets (Settings > Secrets and variables > Actions), added by hand:
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   needed by the deploy jobs
+#   ANTHROPIC_API_KEY, EVAL_MCP_TOKEN             optional: the automated eval gate
+# The GitHub environment "production" has Nimra as its required reviewer, so the
+# production job waits for her approval. Worker secrets (BETTER_AUTH_SECRET,
+# REQUEST_STATE_SECRET) are never in CI: they were set once per environment with
+# `cf deploy --secrets-file`, and each new version keeps them.
+
+name: step-18
+
+on:
+  push:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18.yml"
+  pull_request:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18.yml"
+
+permissions:
+  contents: read
+
+# Never two deploys of this step at once; a newer push waits for the one running.
+concurrency:
+  group: step-18-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CF_SEND_TELEMETRY: "false"
+  STAGING_URL: https://learn-mcp-step-18-staging.nimra-mcp.workers.dev
+  PRODUCTION_URL: https://learn-mcp-step-18.nimra-mcp.workers.dev
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md rules A1 to A7)
+        run: bash scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Tests in the Workers runtime, cross-tenant suite included
+        run: npm test
+      - name: Retrieval question sets (test embedder, compared with evals/baseline.json)
+        run: npm run eval:retrieval:ci
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: https://learn-mcp-step-18-staging.nimra-mcp.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Build once for staging
+        run: npm run build:staging
+      - name: Deploy that build to staging
+        run: npx cf deploy --prebuilt --message "CI ${GITHUB_SHA::7} (step-18 staging)"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test staging
+        run: bash scripts/smoke.sh "$STAGING_URL"
+
+  eval-gate:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      # With a Claude API key, the step 17 eval script runs against staging and fails
+      # below 100%. Without one (the zero-cost route), the committed manual run on
+      # staging for this version must be there and at 100% for both clients.
+      - name: Eval gate on staging
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+          EVAL_MCP_URL: ${{ env.STAGING_URL }}/mcp
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ] && [ -n "$EVAL_MCP_TOKEN" ]; then
+            echo "Automated evals against staging"
+            npm run evals:gate
+          else
+            echo "No ANTHROPIC_API_KEY: checking the manual staging run in evals/release-gate.json"
+            npm run gate:check
+          fi
+
+  deploy-production:
+    needs: eval-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The "production" environment has a required reviewer: this job waits for approval.
+    environment:
+      name: production
+      url: https://learn-mcp-step-18.nimra-mcp.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Build once for production
+        run: npm run build:production
+      - name: Deploy that build to production
+        run: npx cf deploy --prebuilt --message "CI ${GITHUB_SHA::7} (step-18 production)"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test production
+        run: bash scripts/smoke.sh "$PRODUCTION_URL"

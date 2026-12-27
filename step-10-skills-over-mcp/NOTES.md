@@ -3,6 +3,8 @@ Route: On my own
 Hours: in class 0 · at home 5 · total 5
 Defence video: not recorded; my instructor told me not to make one.
 
+> **Note (2026-12-27):** the D1 sign-in database `learn-mcp-step-10-auth` was deleted while building step 18. The free plan allows 10 D1 databases, all 10 were in use, and step 18 needs a second sign-in database for staging. Since then the step 10 Worker can no longer sign anyone in. Creating a new D1 database, applying `migrations/` to it and putting its id in `cloudflare.config.ts` would bring sign-in back.
+
 # Step 10 notes: Skills over MCP
 
 ## What I built and how to run it

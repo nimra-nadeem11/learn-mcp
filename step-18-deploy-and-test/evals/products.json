@@ -1,0 +1,14 @@
+{
+  "about": "The product question set for find_products. Each request is in a user's own words, not the description's. expect lists the products a good answer may show, or \"abstain\" when the catalogue has nothing that fits. Descriptions come from db/migrations/0009_policy_search.sql.",
+  "questions": [
+    { "question": "something for frying food", "expect": ["Canola Oil 5L", "Sunflower Oil 1L", "Banaspati Ghee 1kg"] },
+    { "question": "what do I need to make chapati at home?", "expect": ["Chakki Atta 10kg"] },
+    { "question": "a cold drink kids like in hot weather", "expect": ["Mango Juice 1L"] },
+    { "question": "milk I can keep on a shop shelf without a fridge", "expect": ["UHT Milk 1L"] },
+    { "question": "something to clean greasy plates after dinner", "expect": ["Dishwash Bar 3pk"] },
+    { "question": "rice for cooking biryani at a wedding", "expect": ["Basmati Rice 5kg", "Sella Rice 10kg"] },
+    { "question": "a spice to make the curry hotter", "expect": ["Red Chilli Powder 200g"] },
+    { "question": "a charging cable for my phone", "expect": "abstain" },
+    { "question": "paint for a bedroom wall", "expect": "abstain" }
+  ]
+}

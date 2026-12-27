@@ -1,5 +1,9 @@
 **Live MCP URL:** `https://learn-mcp-step-09.nimra-mcp.workers.dev/mcp`
 
+> **Note (2026-12-27):** the D1 sign-in database `learn-mcp-step-09-auth` was deleted while building step 18. The free plan allows 10 D1 databases, all 10 were in use, and step 18 needs its own sign-in database. Since then the step 09 Worker can no longer sign anyone in. Creating a new D1 database, applying `migrations/` to it and putting its id in `cloudflare.config.ts` would bring sign-in back.
+
+> **Note (2026-12-27):** the Hyperdrive configs `learn-mcp-step-09` and `learn-mcp-step-09-dedicated-1` were also deleted while building step 18. The Cloudflare free plan allows 10 Hyperdrive configs per account, all 10 were in use, and step 18 needs two for its staging database. Since then the step 09 Worker can no longer reach Neon either. The code, tests and Neon branches are unchanged; recreating the two Hyperdrive configs (and putting their new ids in `cloudflare.config.ts`) would bring the live tools back.
+
 # Step 09 notes: Generative UI with MCP Apps
 
 ## Setup
