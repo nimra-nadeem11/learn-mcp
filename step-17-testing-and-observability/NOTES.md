@@ -55,7 +55,9 @@ What the first pass found, and what changed (C1 to C6, only descriptions and one
 
 ## Screenshots
 
-- `claude.png` and `chatgpt.png`: passing CI, the eval results and a trace (added after the push).
+- `claude.png`: the passing CI run (commit 8571f9d), Claude's eval result (24/30 first, 30/30 final, with the final P26 answer as company A) and a trace of get_company_settings.
+- `chatgpt.png`: the same CI run, ChatGPT's eval result (27/30 first, 30/30 final, with the final P26 answer as company B) and the same trace (it is a ChatGPT call, company B).
+- `observability/ci-run.png`: the CI run on its own.
 - `evals/screenshots/`: every final-pass rerun.
 - `observability/traces-list.png`, `observability/trace-get_company_settings.png`: a trace in the Cloudflare dashboard.
 - `verification/sql/`: my oracle SQL runs; `verification/browser/`: the level 3 widgets.
