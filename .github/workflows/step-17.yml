@@ -1,0 +1,43 @@
+# CI for step 17: on every push or pull request that touches the step folder, install,
+# type-check, run the architecture check (ARCHITECTURE.md), every test in the Workers
+# runtime (unit, contract, integration, and the cross-tenant suite) and the retrieval
+# question sets with the offline test embedder. It needs no secrets: no Cloudflare token,
+# no Neon connection string, no Claude API key. The tests start their own Postgres.
+
+name: step-17
+
+on:
+  push:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17.yml"
+  pull_request:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md rules A1 to A7)
+        run: bash scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Tests in the Workers runtime, cross-tenant suite included
+        run: npm test
+      - name: Retrieval question sets (test embedder, compared with evals/baseline.json)
+        run: npm run eval:retrieval:ci
