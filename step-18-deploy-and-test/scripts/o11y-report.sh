@@ -8,7 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CF=./node_modules/.bin/cf
-WORKER=learn-mcp-step-18
+# WORKER picks the environment: WORKER=learn-mcp-step-18-staging bash scripts/o11y-report.sh
+WORKER=${WORKER:-learn-mcp-step-18}
 NOW=$(node -e "console.log(Date.now())")
 
 if [ "${1:-}" = "trace" ]; then

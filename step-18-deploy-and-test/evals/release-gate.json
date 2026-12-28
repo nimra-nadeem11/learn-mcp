@@ -1,0 +1,18 @@
+{
+  "version": "0.18.0",
+  "environment": "staging",
+  "date": "2026-12-27",
+  "minimumPassRate": 1,
+  "clients": {
+    "claude": {
+      "passed": 34,
+      "total": 34,
+      "evidence": "release/staging-run-0.18.0.md (claude.ai, company A distributor@example.com; T32-T34 passed on retry after unanswered confirmations)"
+    },
+    "chatgpt": {
+      "passed": 34,
+      "total": 34,
+      "evidence": "release/staging-run-0.18.0.md (ChatGPT, company B retailer@example.com; T19 passed on the second try, T33-T34 after the second confirmation)"
+    }
+  }
+}

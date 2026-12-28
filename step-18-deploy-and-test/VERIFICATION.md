@@ -1,4 +1,24 @@
-# VERIFICATION.md: step 17 evidence package
+# VERIFICATION.md: release 0.18.0 evidence package
+
+Release gate for the first production release (docs/agentic-app-verification.md). Levels 1 and 2 were rerun on 2026-12-28 on the release code, and levels 3 and 4 were rerun on **staging** (https://learn-mcp-step-18-staging.nimra-mcp.workers.dev/mcp, version `2f28432a-454c-4f1f-872f-cbb13856ed2b`, built by CI from commit `19d67e0`). No server code (`src/`, `widgets/`, `cloudflare.config.ts`, migrations) changed after `19d67e0`; the release commit adds only release documents, evidence and a test timeout, so this evidence holds for it.
+
+Staging test users: distributor@example.com (company A, `Jo6LeH8bCAZ0pZ5gLqMjPFnZtPy6hzKM`) and retailer@example.com (company B, `VjqfwV2eVJ6JscraC0L0MkcHYQSlrPFe`). Nimra typed every password herself, and no agent ever typed one.
+
+## Release 0.18.0: the four levels on staging
+
+| Level | What was checked | How | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| 1. Source code | Type check and `ARCHITECTURE.md` rules A1 to A7 | `npm run typecheck`; `bash scripts/check-architecture.sh`; also in CI | Clean; A1 to A7 hold | CI (`.github/workflows/step-18.yml`) |
+| 2. Automated tests | All suites in the Workers runtime, including the cross-tenant suite and the step 18 modes tests | `npx vitest run` | 28 files, 399 tests pass. The first full run timed out once in the cross-tenant matrix test (about 40 calls, 2 s alone, over vitest's 5 s default on 4 workers); it passed alone and on rerun, and now has a 30 s timeout | `test/`, CI |
+| 2b. Cross-client test plan | All 34 T items and H1 to H5, in claude.ai (company A) and ChatGPT (company B) | By hand, each call checked in the staging audit log | Claude 34/34, ChatGPT 34/34 | `TEST-PLAN.md`, `release/staging-run-0.18.0.md`, `evals/release-gate.json` |
+| 3. Running app in a browser | The widgets show the right figures | Nimra drove Chrome on claude.ai as company A with the staging connector | 3 of 3 match the oracle (B1, B2, B3) | `verification/browser/staging-0.18.0/` |
+| 4. Business answers against an oracle | Tool results equal answers worked out without the server code | Nimra ran `verification/oracle-staging.sql` on the staging database: every answer equals `oracle.json`, so it was used unchanged. Then `npm run verify:oracle` against staging as both test users | 12 of 12 match; the planted O13 is caught | `verification/oracle-staging.sql`, `verification/sql/staging-*.png`, `verification/oracle-results.md` |
+
+**What this does not prove (release 0.18.0).** Level 3 was Claude only. The oracle numbers equal step 17's because staging got the same seed and the same test orders, so they don't show that staging and production are different databases (the separate D1, Hyperdrive and Neon database in `cloudflare.config.ts`, and the smoke test's audience check, show that). Production itself is checked by the smoke test and the ★ items after the deploy, not by the oracle.
+
+---
+
+# Step 17 evidence package (kept for history)
 
 What this step's server was checked against, at the four levels of `docs/agentic-app-verification.md`, on 2026-12-27, deployed version `d38c2325-4023-49d3-82b7-67b836a15aec` at https://learn-mcp-step-17.nimra-mcp.workers.dev/mcp.
 

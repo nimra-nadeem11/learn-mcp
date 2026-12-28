@@ -1,6 +1,6 @@
-# Oracle comparison, 2026-12-27 10:00 UTC
+# Oracle comparison, 2026-12-27 17:36 UTC
 
-Server: https://learn-mcp-step-17.nimra-mcp.workers.dev/mcp. Match rule: money equal to the paisa, counts equal, top N same names in the same order (verification/oracle.md).
+Server: https://learn-mcp-step-18-staging.nimra-mcp.workers.dev/mcp. Match rule: money equal to the paisa, counts equal, top N same names in the same order (verification/oracle.md).
 
 **13 of 13 as expected** (real cases match the oracle; planted cases are caught).
 

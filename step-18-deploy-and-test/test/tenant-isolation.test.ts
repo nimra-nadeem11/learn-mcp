@@ -129,7 +129,9 @@ describe("data matrix: every tool, signed in", () => {
     for (const [tool, calls] of Object.entries(CALLS)) {
       for (const args of calls) expect(JSON.stringify((await callTool(tokenA, tool, args)).result), `${tool} ${JSON.stringify(args)}`).not.toContain(MARK);
     }
-  });
+    // About 40 calls in a row: 2 s alone, but past vitest's 5 s default when the whole
+    // suite runs on 4 workers (it timed out once on 2026-12-28; it never found a leak).
+  }, 30_000);
 
   it("gives another company's customer and product the same answer as names that exist nowhere", async () => {
     const order = async (customer: string, product: string) =>
