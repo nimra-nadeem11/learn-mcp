@@ -1,0 +1,22 @@
+# Copy this file to .dev.vars for `npm run dev` (.dev.vars is git-ignored).
+# The Worker's only secret. Generate your own, for example:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+# Deployed: npx cf workers secrets update BETTER_AUTH_SECRET (a different value).
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+
+# Step 16: the key that seals confirmations of destructive tools (src/confirm.ts).
+# At least 32 bytes; generate it the same way, and a different value when deployed:
+#   npx cf workers secrets update REQUEST_STATE_SECRET
+REQUEST_STATE_SECRET=replace-with-at-least-32-random-bytes-base64url
+
+# Step 17: only for `npm run evals` (scripts/run-evals.ts). Leave them out if you have no
+# Claude API credits: the manual pass in evals/manual-pass.md replaces that run.
+# ANTHROPIC_API_KEY=sk-ant-replace-me
+# EVAL_MCP_URL=https://learn-mcp-step-20.<your-subdomain>.workers.dev/mcp
+# EVAL_MCP_TOKEN=an-access-token-for-a-test-user
+
+# Oracle comparison (scripts/verify-oracle.ts, npm run verify:oracle). Paste each token
+# yourself from the MCP Inspector after signing in as that TEST user; never commit them.
+# VERIFY_TOKEN_A=an-access-token-for-distributor@example.com
+# VERIFY_TOKEN_B=an-access-token-for-retailer@example.com
+# VERIFY_MCP_URL=https://learn-mcp-step-20.<your-subdomain>.workers.dev/mcp

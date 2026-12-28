@@ -3,6 +3,8 @@ Staging: https://learn-mcp-step-18-staging.nimra-mcp.workers.dev/mcp
 
 > **Note (2026-12-28):** the cron trigger (the event outbox sweeper) of `learn-mcp-step-18-staging` was deleted in the dashboard while building step 19. The free plan allows 5 cron triggers per account, all 5 were in use, and step 19 needs its own. Staging still works; events whose queue send failed there are no longer sent again. A later staging deploy from CI would add it back, if a slot is free.
 
+> **Note (2026-12-28):** the D1 sign-in database `learn-mcp-step-18-staging-auth` was deleted while building step 20 (the free plan allows 10 D1 databases, all were in use). Staging can no longer sign anyone in; the production Worker `learn-mcp-step-18` is not affected. Creating a new D1 database, applying `migrations/` and putting its id in the staging part of `cloudflare.config.ts` would bring it back.
+
 Defence video: not recorded. Step 18 is a milestone, but my instructor told us not to record defence videos.
 
 # Step 18 notes: Deploy and test

@@ -3,6 +3,8 @@ Route: On my own
 Hours: in class 0 · at home 1 · total 1
 Defence video: not recorded; my instructor told me not to make one.
 
+
+> **Note (2026-12-28):** the cron trigger (the event outbox sweeper, every 5 minutes) of `learn-mcp-step-15` was deleted in the dashboard while building step 20. The free plan allows 5 cron triggers per account, all 5 were in use, and step 20 needs its own. Events are still delivered through the queue; only events whose queue send failed are no longer sent again. Redeploying step 15 would add it back, if a slot is free.
 # Step 15 notes: Events
 
 ## What I built and how to run it
