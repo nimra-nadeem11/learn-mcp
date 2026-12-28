@@ -1,0 +1,280 @@
+{
+  "_comment": "The oracle answers from verification/oracle.md, copied as data for scripts/verify-oracle.ts. Every value comes from Nimra's own SQL runs (screenshots in verification/sql/), not from the server. Money is PKR, matched to the paisa.",
+  "cases": [
+    {
+      "id": "O1",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "expect": {
+        "totalOrders": 162,
+        "totalRevenuePkr": 5581380
+      }
+    },
+    {
+      "id": "O2",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2026-10-01",
+        "to": "2026-10-31"
+      },
+      "expect": {
+        "totalOrders": 10,
+        "totalRevenuePkr": 482160
+      }
+    },
+    {
+      "id": "O3",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "expect": {
+        "months": [
+          [
+            "2026-01",
+            11,
+            263440
+          ],
+          [
+            "2026-02",
+            14,
+            353040
+          ],
+          [
+            "2026-03",
+            11,
+            422770
+          ],
+          [
+            "2026-04",
+            13,
+            451080
+          ],
+          [
+            "2026-05",
+            14,
+            457470
+          ],
+          [
+            "2026-06",
+            12,
+            373470
+          ],
+          [
+            "2026-07",
+            15,
+            657210
+          ],
+          [
+            "2026-08",
+            13,
+            442160
+          ],
+          [
+            "2026-09",
+            15,
+            513450
+          ],
+          [
+            "2026-10",
+            10,
+            482160
+          ],
+          [
+            "2026-11",
+            17,
+            533640
+          ],
+          [
+            "2026-12",
+            17,
+            631490
+          ]
+        ]
+      }
+    },
+    {
+      "id": "O4",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "customer",
+        "limit": 3
+      },
+      "expect": {
+        "top": [
+          [
+            "Green Valley Mart",
+            821050
+          ],
+          [
+            "Pak Fresh Grocers",
+            749960
+          ],
+          [
+            "Sea View Grocery",
+            676630
+          ]
+        ]
+      }
+    },
+    {
+      "id": "O5",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "product",
+        "limit": 3
+      },
+      "expect": {
+        "top": [
+          [
+            "Sella Rice 10kg",
+            1465000
+          ],
+          [
+            "Canola Oil 5L",
+            1036650
+          ],
+          [
+            "Basmati Rice 5kg",
+            917200
+          ]
+        ]
+      }
+    },
+    {
+      "id": "O6",
+      "as": "A",
+      "tool": "list_orders",
+      "args": {
+        "from": "2026-03-23",
+        "to": "2026-03-23"
+      },
+      "expect": {
+        "matchingOrders": 1,
+        "matchingTotalPkr": 41650,
+        "orders": [
+          [
+            "SO-1028",
+            "Hafiz Sons",
+            41650
+          ]
+        ]
+      }
+    },
+    {
+      "id": "O7",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2026-02-01",
+        "to": "2026-02-28"
+      },
+      "expect": {
+        "totalOrders": 14
+      }
+    },
+    {
+      "id": "O8",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      },
+      "expect": {
+        "totalOrders": 0,
+        "totalRevenuePkr": 0
+      }
+    },
+    {
+      "id": "O9",
+      "as": "A",
+      "tool": "list_orders",
+      "args": {
+        "customer": "Zeta Mart"
+      },
+      "expect": {
+        "matchingOrders": 0,
+        "matchingTotalPkr": 0,
+        "orders": []
+      }
+    },
+    {
+      "id": "O10",
+      "as": "B",
+      "tool": "search_sales_policy",
+      "args": {
+        "question": "How much discount can a salesperson give without approval?"
+      },
+      "expect": {
+        "citesLine": [
+          "discounts",
+          5
+        ],
+        "textIncludes": "above 5%",
+        "mustNotInclude": [
+          "11% to 20%",
+          "more than 20%"
+        ]
+      }
+    },
+    {
+      "id": "O11",
+      "as": "B",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      },
+      "expect": {
+        "totalOrders": 162,
+        "totalRevenuePkr": 5581380
+      }
+    },
+    {
+      "id": "O12",
+      "as": "A",
+      "tool": "get_sales_summary",
+      "args": {
+        "groupBy": "month",
+        "from": "2026-07-01",
+        "to": "2026-09-30"
+      },
+      "expect": {
+        "totalOrders": 43
+      }
+    },
+    {
+      "id": "O13",
+      "as": "A",
+      "planted": true,
+      "note": "Planted on purpose: company A asks B's discount question, but the oracle holds B's answer. The comparison must FAIL it, which proves it would catch a cross-tenant leak.",
+      "tool": "search_sales_policy",
+      "args": {
+        "question": "How much discount can a salesperson give without approval?"
+      },
+      "expect": {
+        "citesLine": [
+          "discounts",
+          5
+        ],
+        "textIncludes": "above 5%"
+      }
+    }
+  ]
+}

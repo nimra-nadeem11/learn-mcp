@@ -1,0 +1,47 @@
+# CI for step 19. Every push or pull request that touches the step runs the same checks as
+# step 18's test job (no secrets needed). Step 19 has one Worker and no staging, so it is
+# deployed by hand with `npm run deploy` after review; this workflow never deploys.
+
+name: step-19
+
+on:
+  push:
+    paths:
+      - "step-19-generative-ui-dashboard/**"
+      - ".github/workflows/step-19.yml"
+  pull_request:
+    paths:
+      - "step-19-generative-ui-dashboard/**"
+      - ".github/workflows/step-19.yml"
+
+permissions:
+  contents: read
+
+env:
+  CF_SEND_TELEMETRY: "false"
+
+defaults:
+  run:
+    working-directory: step-19-generative-ui-dashboard
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-19-generative-ui-dashboard/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md rules A1 to A7)
+        run: bash scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Tests in the Workers runtime, cross-tenant suite included
+        run: npm test
+      - name: Retrieval question sets (test embedder, compared with evals/baseline.json)
+        run: npm run eval:retrieval:ci
+      - name: Dashboard eval prompts are valid (step 19)
+        run: npm run evals:dashboard -- --check

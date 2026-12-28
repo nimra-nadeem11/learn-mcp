@@ -5,6 +5,8 @@ Defence video: not recorded; my instructor told me not to make one.
 
 # Step 11 notes: Per-user state with Durable Objects
 
+> **Note (2026-12-28):** the D1 sign-in database `learn-mcp-step-11-auth` was deleted while building step 19. The free plan allows 10 D1 databases, all 10 were in use, and step 19 needs its own sign-in database. Since then the step 11 Worker can no longer sign anyone in. Creating a new D1 database, applying `migrations/` to it and putting its id in `cloudflare.config.ts` would bring sign-in back.
+
 ## What I built and how to run it
 
 In Step 11, I built a Draft Order system that temporarily saves an order before submission. I also implemented rate limiting to prevent users from sending too many requests in a short time.
