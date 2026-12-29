@@ -53,7 +53,7 @@ The times are a plan, not a rule: if a block runs over, finish its checks and mo
 
 Today: instructions 1 to 5, in this order. The [step itself](../../step-11-durable-objects/README.md) has the reading, the full submission checklist and everything for home.
 
-> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, paste the prompts below as your brief, then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
+> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, go through the prompts below with your agent, one at a time (they are your brief: it explains each one and runs it with you, or you paste it yourself), then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
 
 > 🏬 **Stockroom's ask:** Reps build an order over several messages, and one customer's script once hammered the write tools. Stockroom wants a draft order that survives between messages and an exact per-user rate limit.
 
@@ -91,7 +91,7 @@ Add a rate limit in UserState: at most 20 write-tool calls per user per minute. 
 
 Today: instructions 1 to 4, in this order. The [step itself](../../step-12-queues/README.md) has the reading, the full submission checklist and everything for home.
 
-> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, paste the prompts below as your brief, then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
+> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, go through the prompts below with your agent, one at a time (they are your brief: it explains each one and runs it with you, or you paste it yourself), then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
 
 > 🏬 **Stockroom's ask:** New customers arrive with years of orders in a CSV file. Stockroom wants imports that run in the background, retry what fails and report bad rows, while the chat keeps answering.
 
@@ -137,7 +137,9 @@ Plan about 4 to 6 hours. Short of time? See [what to cut first](../semester-edit
 
 **1. Finish the work.** Step 11: instruction 6 (the alarm), instruction 7 (deploy and test), screenshots, tag `step-11-done` and push. Step 12: instruction 5 (consume it safely), instruction 6 (report status), instruction 7 (deploy and test, with the removal test), screenshots, tag `step-12-done` and push.
 
-**2. Practice questions,** in the **chat tab** of Claude Desktop with the practice-questions skill. Each is shown one at a time; answer it on your own first, then Claude tells you if you were right, explains why, and answers your questions. At the end it gives you each step's `Practice:` line for its `NOTES.md`, which step 22's scorer reads.
+**2. Practice questions,** on their own pages: [step 11](https://panaversity.github.io/learn-mcp/practice/step-11.html) and [step 12](https://panaversity.github.io/learn-mcp/practice/step-12.html). Answer each one on your own first, then read the answer and the reasons. At the end, copy the `Practice:` line into the step's `NOTES.md`.
+
+Or answer them in the **chat tab** of Claude Desktop with the practice-questions skill, when you want to ask about an answer. Each is shown one at a time; answer it on your own first, then Claude tells you if you were right, explains why, and answers your questions. At the end it gives you each step's `Practice:` line for its `NOTES.md`, which step 22's scorer reads.
 
 ```text
 Practice questions for class 9.

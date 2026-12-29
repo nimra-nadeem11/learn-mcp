@@ -53,7 +53,7 @@ The times are a plan, not a rule: if a block runs over, finish its checks and mo
 
 Today: instructions 1, 2, 3, 4 and 6, in this order. The [step itself](../../step-17-testing-and-observability/README.md) has the reading, the full submission checklist and everything for home.
 
-> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, paste the prompts below as your brief, then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
+> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, go through the prompts below with your agent, one at a time (they are your brief: it explains each one and runs it with you, or you paste it yourself), then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
 
 > 🏬 **Stockroom's ask:** Stockroom ships changes every week and can't afford a reworded tool description that silently breaks a customer's workflow. It wants tests, evals and logs that catch it first.
 
@@ -93,7 +93,7 @@ Write the failure the check printed in `NOTES.md`. If it did not fail, the check
 
 Today: instructions 1 to 3, in this order. The [step itself](../../step-18-deploy-and-test/README.md) has the reading, the full submission checklist and everything for home.
 
-> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, paste the prompts below as your brief, then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
+> 🧭 **Work with the [Panaversity AI Method](../panaversity-ai-method.md).** Read Stockroom's ask and the submission checklist first, go through the prompts below with your agent, one at a time (they are your brief: it explains each one and runs it with you, or you paste it yourself), then improve, check and commit with the [end-of-step prompt](../panaversity-ai-method.md#a-prompt-for-the-end-of-each-step).
 
 > 🏬 **Stockroom's ask:** Stockroom is going live with paying customers. It needs staging and production, safe releases with a rollback, and proof that everything works in each AI app its customers use.
 
@@ -141,7 +141,9 @@ Plan about 7 to 10 hours, plus defence 5. This is a heavy week: finish the build
 
 **1. Finish the work.** Step 17: instruction 5 (observability), the rest of instruction 6 (the architecture check), instruction 7 (CI and deploy), instruction 8 (verification and `VERIFICATION.md`), the manual eval pass in both clients, screenshots, tag `step-17-done` and push. Step 18: instruction 4 (CI/CD), instruction 5 (the cross-client test plan), instruction 6 (the release), a second AI's review, **the defence**, screenshots, tag `step-18-done` and push.
 
-**2. Practice questions,** in the **chat tab** of Claude Desktop with the practice-questions skill. Each is shown one at a time; answer it on your own first, then Claude tells you if you were right, explains why, and answers your questions. At the end it gives you each step's `Practice:` line for its `NOTES.md`, which step 22's scorer reads.
+**2. Practice questions,** on their own pages: [step 17](https://panaversity.github.io/learn-mcp/practice/step-17.html) and [step 18](https://panaversity.github.io/learn-mcp/practice/step-18.html). Answer each one on your own first, then read the answer and the reasons. At the end, copy the `Practice:` line into the step's `NOTES.md`.
+
+Or answer them in the **chat tab** of Claude Desktop with the practice-questions skill, when you want to ask about an answer. Each is shown one at a time; answer it on your own first, then Claude tells you if you were right, explains why, and answers your questions. At the end it gives you each step's `Practice:` line for its `NOTES.md`, which step 22's scorer reads.
 
 ```text
 Practice questions for class 12.
