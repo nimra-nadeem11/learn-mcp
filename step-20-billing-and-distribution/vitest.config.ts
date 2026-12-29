@@ -24,8 +24,10 @@ export default defineConfig(async () => {
           workflows: { REPORT_WORKFLOW: { name: "learn-mcp-step-20-generate-sales-report", className: "GenerateSalesReport" } },
           // Step 15: webhooks and DNS lookups go to a stand-in receiver, never the internet
           // (test/support/webhook-sink.js). Deployed, there is no such binding.
-          serviceBindings: { WEBHOOK_SINK: "webhook-sink" },
-          workers: [{ name: "webhook-sink", modules: true, scriptPath: path.join(import.meta.dirname, "test", "support", "webhook-sink.js"), compatibilityDate: "2026-12-21" }],
+          // Step 20: Stripe's API is a stand-in too (test/support/stripe-stub.js).
+          serviceBindings: { WEBHOOK_SINK: "webhook-sink", STRIPE_API: "stripe-stub" },
+          workers: [{ name: "webhook-sink", modules: true, scriptPath: path.join(import.meta.dirname, "test", "support", "webhook-sink.js"), compatibilityDate: "2026-12-21" },
+            { name: "stripe-stub", modules: true, scriptPath: path.join(import.meta.dirname, "test", "support", "stripe-stub.js"), compatibilityDate: "2026-12-21" }],
           // Step 16: the per-user call limit is 120 a minute deployed (cloudflare.config.ts).
           // The cross-tenant suite makes more calls than that as one user, so tests get a
           // higher one; test/security.test.ts reads CALL_LIMIT_FOR_TESTS to find the edge.
@@ -37,6 +39,14 @@ export default defineConfig(async () => {
             BETTER_AUTH_SECRET: "test-only-secret-not-used-anywhere-else-000",
             REQUEST_STATE_SECRET: "test-only-confirmation-key-not-used-anywhere-else-0000",
             EMBEDDER: "test",
+            // Step 20: Stripe in test mode against the stand-in, never a real key. The webhook
+            // tests sign their events with this secret. Free gets room for every other test
+            // company; test/billing.test.ts fills a company's meter to reach its limit.
+            STRIPE_SECRET_KEY: "sk_test_only_for_the_stub",
+            STRIPE_WEBHOOK_SECRET: "whsec_test_only_not_used_anywhere_else",
+            STRIPE_PRICE_PRO: "price_test_pro",
+            STRIPE_PRICE_TEAM: "price_test_team",
+            FREE_PLAN_UNITS: "100000",
             TEST_MIGRATIONS: migrations,
           },
         },

@@ -32,7 +32,8 @@
     "verify:oracle": "node scripts/verify-oracle.ts",
     "smoke": "bash scripts/smoke.sh",
     "evals:gate": "node scripts/run-evals.ts --gate",
-    "evals:dashboard": "node scripts/score-dashboard-evals.ts"
+    "evals:dashboard": "node scripts/score-dashboard-evals.ts",
+    "stripe:setup": "node --env-file=.dev.vars scripts/stripe-setup.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.30",

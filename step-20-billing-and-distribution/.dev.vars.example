@@ -20,3 +20,10 @@ REQUEST_STATE_SECRET=replace-with-at-least-32-random-bytes-base64url
 # VERIFY_TOKEN_A=an-access-token-for-distributor@example.com
 # VERIFY_TOKEN_B=an-access-token-for-retailer@example.com
 # VERIFY_MCP_URL=https://learn-mcp-step-20.<your-subdomain>.workers.dev/mcp
+
+# Step 20: Stripe in TEST MODE only (src/billing.ts refuses a live key). Type these
+# yourself, never into a chat. The secret key is in Stripe's dashboard (test mode,
+# Developers, API keys); `npm run stripe:setup -- --webhook-url <url>` writes the
+# webhook's signing secret here for you. Deployed: npx cf workers secrets update <NAME>.
+STRIPE_SECRET_KEY=sk_test_replace-me
+STRIPE_WEBHOOK_SECRET=whsec_replace-me

@@ -1,7 +1,8 @@
 import { DurableObject, exports } from "cloudflare:workers";
 import type { EventName, EventOccurrence } from "./events";
-import { tenantObjectName, type TenantContext } from "./tenant";
+import { companyObjectName, tenantObjectName, type TenantContext } from "./tenant";
 import { postSigned } from "./webhook";
+import type { CompanyMeter } from "./company-meter";
 
 /** At most this many products on one draft, the same limit as create_order. */
 export const DRAFT_MAX_LINES = 20;
@@ -487,4 +488,15 @@ export class UserState extends DurableObject<Env> {
 export function userState(tenant: Pick<TenantContext, "orgId" | "userId">): DurableObjectStub<UserState> {
   const namespace = exports.UserState;
   return namespace.get(namespace.idFromName(tenantObjectName(tenant)));
+}
+
+/**
+ * Step 20: the company's own CompanyMeter object (src/company-meter.ts), which counts
+ * its monthly usage. Named org:<orgId> from the verified company only, through the
+ * tenant helper, so no tool input can point a call at another company's count.
+ * Its name lives here, beside userState(), so one file names every Durable Object.
+ */
+export function companyMeter(tenant: Pick<TenantContext, "orgId">): DurableObjectStub<CompanyMeter> {
+  const namespace = exports.CompanyMeter;
+  return namespace.get(namespace.idFromName(companyObjectName(tenant)));
 }

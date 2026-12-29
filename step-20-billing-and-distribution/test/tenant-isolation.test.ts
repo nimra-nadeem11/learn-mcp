@@ -134,6 +134,9 @@ describe("data matrix: every tool, signed in", () => {
       { period: "all_time", panels: [{ kind: "breakdown", by: "product" }, { kind: "breakdown", by: "customer" }, { kind: "breakdown", by: "category" }, { kind: "breakdown", by: "city" }, { kind: "imports" }, { kind: "reports" }] },
       { period: "last_12_months", panels: [{ kind: "kpis" }, { kind: "breakdown", by: "city" }] },
     ],
+    // Step 20: A's plan and usage, and a checkout for A, never show anything of B's.
+    get_my_plan: [{}],
+    upgrade_plan: [{ plan: "pro" }],
   };
 
   it("covers every tool the server has", async () => {

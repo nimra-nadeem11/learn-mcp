@@ -18,6 +18,8 @@ const SCREENS: Record<string, string> = {
   get_report_status: "ui://stockroom/task-status.html",
   // Step 19: several approved panels for one period.
   show_dashboard: "ui://stockroom/dashboard.html",
+  // Step 20: the company's plan and usage this month.
+  get_my_plan: "ui://stockroom/my-plan.html",
 };
 /** Each page once (two tools share the report page). */
 const PAGES = [...new Set(Object.values(SCREENS))];

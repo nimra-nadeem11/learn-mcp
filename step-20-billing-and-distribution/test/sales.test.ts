@@ -23,13 +23,15 @@ describe("tools/list", () => {
     const tools = reply.result.tools as { name: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean } }[];
     expect(tools.map((t) => t.name).sort()).toEqual([
       "add_policy_document", "add_to_draft", "answer_business_question", "approve_report", "bulk_import_orders", "cancel_sales_report", "clear_draft", "compare_designs", "confirm_report", "create_order", "describe_schema", "find_products", "generate_sales_report",
-      "get_company_settings", "get_import_status", "get_report_status", "get_sales_summary", "invite_member", "list_company_members", "list_my_companies", "list_orders", "list_recent_events", "open_order_form", "remove_member",
+      "get_company_settings", "get_import_status", "get_my_plan", "get_report_status", "get_sales_summary", "invite_member", "list_company_members", "list_my_companies", "list_orders", "list_recent_events", "open_order_form", "remove_member",
       "search_sales_policy", "show_dashboard", "start_sales_report", "submit_draft",
       "update_company_playbook",
       "update_company_settings",
+      // Step 20: the plan and usage, and the upgrade (it starts a payment, so it is a writer).
+      "upgrade_plan",
       "view_draft",
     ]);
-    const writers = ["add_policy_document", "add_to_draft", "approve_report", "bulk_import_orders", "cancel_sales_report", "clear_draft", "confirm_report", "create_order", "generate_sales_report", "invite_member", "remove_member", "start_sales_report", "submit_draft", "update_company_playbook", "update_company_settings"];
+    const writers = ["add_policy_document", "add_to_draft", "approve_report", "bulk_import_orders", "cancel_sales_report", "clear_draft", "confirm_report", "create_order", "generate_sales_report", "invite_member", "remove_member", "start_sales_report", "submit_draft", "update_company_playbook", "update_company_settings", "upgrade_plan"];
     for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
     expect(tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name).sort()).toEqual(["add_policy_document", "cancel_sales_report", "clear_draft", "remove_member", "update_company_playbook", "update_company_settings"]);
     expect(tools.find((t) => t.name === "create_order")?.annotations).toMatchObject({ destructiveHint: false, idempotentHint: false });

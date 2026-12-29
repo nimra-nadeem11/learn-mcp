@@ -145,6 +145,15 @@ export function tenantObjectName(ctx: Pick<TenantContext, "orgId" | "userId">): 
 }
 
 /**
+ * Step 20: the name of the company's own Durable Object, org:<orgId>, which counts
+ * the company's monthly usage. From the verified company only: one object per
+ * company, so one company's calls never count against another's.
+ */
+export function companyObjectName(ctx: Pick<TenantContext, "orgId">): string {
+  return ["org", ctx.orgId].map(safePart).join(":");
+}
+
+/**
  * Goes with every queue message, Workflow run, task and event (from step 12). It
  * says who the work is for. It does NOT prove they may still do it: no role is in
  * it, so whoever handles the work has to read the current one.

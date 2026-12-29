@@ -77,6 +77,7 @@ exports[`tool contract > matches the reviewed tool set: names, descriptions, ann
     },
     "description": "Imports many orders at once from CSV text, in the background. Use this when the user pastes or attaches a list of orders, for example an export from their old system. It checks the header and size, queues the rows and returns an importId straight away; the orders are saved over the next seconds. Then call get_import_status with the importId until finished is true, and tell the user how many rows were saved and which failed and why. Each row is one order of one product. Calling it again imports the rows again, so don't repeat a call that returned an importId. Admins only.",
     "inputs": [
+      "confirmationToken",
       "csv",
     ],
     "name": "bulk_import_orders",
@@ -192,6 +193,7 @@ exports[`tool contract > matches the reviewed tool set: names, descriptions, ann
     },
     "description": "Builds the company's sales report for a run of months (fromMonth to toMonth, both included), in the background: totals by month, and the top products and customers. If your client supports MCP tasks it returns a task to follow; otherwise it returns a runId: call get_report_status with it every few seconds and show the user the report once its status is awaiting_approval. A report longer than 12 months first asks the user to confirm (the task asks for input, or call confirm_report with the user's answer). At most 60 months. An admin publishes the finished report with approve_report within 7 days. Each call starts a new report, so don't repeat a call that returned a runId or task. Any member may start one.",
     "inputs": [
+      "confirmationToken",
       "fromMonth",
       "toMonth",
     ],
@@ -223,6 +225,18 @@ exports[`tool contract > matches the reviewed tool set: names, descriptions, ann
     ],
     "name": "get_import_status",
     "widget": null,
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Shows the company's Stockroom plan (Free, Pro or Team), how many units it has used this month and how many are left, when they reset, and the plans on offer. Use it when the user asks about their plan, billing, usage, limits or why a call was refused for the plan limit. Every tool call costs units: most 1, searches 2, a report 1 per month it covers, an import 1 per 50 rows. It never takes payment.",
+    "inputs": [],
+    "name": "get_my_plan",
+    "widget": "ui://stockroom/my-plan.html",
   },
   {
     "annotations": {
@@ -395,6 +409,7 @@ exports[`tool contract > matches the reviewed tool set: names, descriptions, ann
     },
     "description": "Starts building the company's sales report for one calendar year, in the background: totals by month, and the top products and customers. It returns a runId straight away; the report takes a little while. Then call get_report_status with the runId until its status is awaiting_approval, and show the user the report. An admin must then publish it with approve_report within 7 days. Each call starts a new report, so don't repeat a call that returned a runId. Any member may start one. For other runs of months, use generate_sales_report.",
     "inputs": [
+      "confirmationToken",
       "year",
     ],
     "name": "start_sales_report",
@@ -445,6 +460,20 @@ exports[`tool contract > matches the reviewed tool set: names, descriptions, ann
       "salesThreshold",
     ],
     "name": "update_company_settings",
+    "widget": null,
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Starts an upgrade of the company's Stockroom plan to Pro or Team: opens Stripe's own checkout page outside the chat, where the user pays. Never ask for card details in the chat. The plan changes only once Stripe confirms the payment; afterwards call get_my_plan to check. If the company already pays, it opens Stripe's billing portal instead, to change or cancel the plan. Owners and admins only.",
+    "inputs": [
+      "plan",
+    ],
+    "name": "upgrade_plan",
     "widget": null,
   },
   {

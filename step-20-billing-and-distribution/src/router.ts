@@ -56,3 +56,15 @@ export async function forTenant<T>(ctx: { orgId: string; database: DatabaseName 
     inCompanyTransaction(DATABASES[ctx.database]().connectionString, ctx.orgId, work),
   );
 }
+
+/**
+ * Step 20: a transaction in the SHARED database for this company, for its plan and
+ * payments (company_plans, checkout_sessions, stripe_events). Billing is kept in one
+ * place even for a company with its own database, so the Stripe webhook never has to
+ * know which database a company uses. Row-level security still applies.
+ */
+export async function forBilling<T>(orgId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return withSpan("db.transaction", { "db.binding": SHARED, "stockroom.org_id": orgId, "stockroom.purpose": "billing" }, () =>
+    inCompanyTransaction(DATABASES[SHARED]().connectionString, orgId, work),
+  );
+}

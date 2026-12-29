@@ -36,10 +36,13 @@ import { WIDGETS } from "./widgets";
 
 const startInput = z.strictObject({
   year: z.number().int().min(2000).max(2100).describe("The calendar year to report on, for example 2026."),
+  // Step 20: a report can use a large share of the plan's units, so it may be confirmed first (src/billing-meter.ts).
+  confirmationToken: confirmationTokenInput,
 });
 const generateInput = z.strictObject({
   fromMonth: monthSchema.describe("The first month of the report, YYYY-MM, for example 2026-01."),
   toMonth: monthSchema.describe("The last month of the report, YYYY-MM, included, for example 2026-12."),
+  confirmationToken: confirmationTokenInput,
 });
 
 const runIdInput = z.uuid().describe("The runId (or taskId) the report was started with.");

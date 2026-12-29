@@ -1,4 +1,6 @@
 import { withSpan } from "./tracing";
+import { getPlan, planDroppedSince } from "./billing";
+import { planIdSchema } from "./plans";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import type { Tx } from "./db";
@@ -49,6 +51,9 @@ export const importMessageSchema = z.strictObject({
     )
     .min(1)
     .max(BATCH_ROWS),
+  // Step 20: the plan the company was on when the import started. Optional, so messages
+  // queued before step 20 still parse. A lower plan at a batch stops the import.
+  plan: planIdSchema.optional(),
 });
 export type ImportMessage = z.infer<typeof importMessageSchema>;
 
@@ -148,6 +153,8 @@ export async function startImport(tenant: TenantContext, csv: string): Promise<S
     tx.query("INSERT INTO imports (org_id, import_id, started_by, total_rows) VALUES ($1, $2, $3, $4)", [tenant.orgId, importId, tenant.userId, records.length]),
   );
 
+  // Step 20: the plan it starts on, so a later cancellation stops the remaining batches.
+  const { plan } = await getPlan(tenant);
   const messages: { body: ImportMessage }[] = [];
   for (let i = 0; i < records.length; i += BATCH_ROWS) {
     messages.push({
@@ -156,6 +163,7 @@ export async function startImport(tenant: TenantContext, csv: string): Promise<S
         importId,
         batch: messages.length + 1,
         rows: records.slice(i, i + BATCH_ROWS).map((r) => ({ row: r.line, fields: r.fields })),
+        plan,
       },
     });
   }
@@ -274,6 +282,9 @@ export async function importBatch(raw: unknown): Promise<void> {
   // the import, and the role they had then counts for nothing.
   const route = await resolveRoute(orgId);
   const role = await currentRole(env.DB, userId, orgId);
+  // Step 20: and the company's plan RIGHT NOW, from Neon: a cancellation since the
+  // import started stops the rows not yet saved.
+  const planDropped = await planDroppedSince(orgId, body.plan);
 
   await forTenant({ orgId, database: route.database }, async (tx) => {
     const status = await lockImport(tx, body);
@@ -285,6 +296,12 @@ export async function importBatch(raw: unknown): Promise<void> {
         : "Stopped: the user who started this import is no longer a member of the company, so the remaining rows were not imported.";
       await tx.query("UPDATE imports SET status = 'refused', stopped_reason = $3, finished_at = now() WHERE org_id = $1 AND import_id = $2", [orgId, body.importId, reason]);
       logImport("import_refused", body, { role: role ?? "none" });
+      return;
+    }
+    if (planDropped) {
+      const reason = "Stopped: the company's plan changed (cancelled or downgraded) after this import started, so the remaining rows were not imported.";
+      await tx.query("UPDATE imports SET status = 'refused', stopped_reason = $3, finished_at = now() WHERE org_id = $1 AND import_id = $2", [orgId, body.importId, reason]);
+      logImport("import_refused", body, { reason: "plan_changed" });
       return;
     }
 

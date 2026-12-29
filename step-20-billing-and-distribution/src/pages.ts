@@ -52,7 +52,7 @@ const SHARED_SCRIPT = `
   function showError(error) { document.getElementById("error").textContent = error.message; }
 `;
 
-function page(title: string, body: string, script: string): Response {
+export function page(title: string, body: string, script: string): Response {
   const nonce = crypto.randomUUID().replaceAll("-", "");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

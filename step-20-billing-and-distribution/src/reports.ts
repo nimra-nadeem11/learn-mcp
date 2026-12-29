@@ -1,4 +1,6 @@
 import { withSpan } from "./tracing";
+import { getPlan, planDroppedSince } from "./billing";
+import { planIdSchema } from "./plans";
 import { WorkflowEntrypoint, env, exports, type WorkflowEvent, type WorkflowStep, type WorkflowStepConfig } from "cloudflare:workers";
 import { z } from "zod";
 import type { Tx } from "./db";
@@ -90,11 +92,18 @@ export function checkRange(fromMonth: string, toMonth: string): number {
 // ------------------------------------------------------------------ the params
 
 /** What a run starts with: the step 7 tenant envelope, and the months to report on. */
+/** Why a run stopped after the company's plan went down (step 20). */
+const PLAN_CHANGED = "Cancelled: the company's plan changed (cancelled or downgraded) after this report was started, so it was not built. Start it again on the current plan if it is still needed.";
+
 export const reportParamsSchema = z.strictObject({
   tenant: tenantEnvelopeSchema,
   runId: z.uuid(),
   fromMonth: monthSchema,
   toMonth: monthSchema,
+  // Step 20: the plan the company was on when the report started. Optional, so runs
+  // started before step 20 still parse. If the plan is lower at a run-time check
+  // (cancelled, downgraded), the run stops instead of finishing on a plan it no longer has.
+  plan: planIdSchema.optional(),
 });
 export type ReportParams = z.infer<typeof reportParamsSchema>;
 
@@ -314,6 +323,12 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
       return stop(p, step, "refuse-starter", "refused", "Stopped: the user who started this report is no longer a member of the company, so it was not built.");
     }
 
+    // 1b. Step 20: is the company still on the plan the report was started on? Read from
+    //     Neon, not the cache. A cancellation since then stops the run before any order is read.
+    if (await step.do("check-plan", DB_STEP, () => planDroppedSince(orgId, p.plan))) {
+      return stop(p, step, "cancel-plan-changed", "cancelled", PLAN_CHANGED);
+    }
+
     // 2. A report longer than a year is big: ask the starter to confirm before any
     //    order is read. The task shows input_required with a form (src/tasks.ts), or
     //    get_report_status tells the model to ask and call confirm_report. The run
@@ -343,6 +358,11 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
       if (!answer.confirmed) {
         return stop(p, step, "cancel-declined", "cancelled", `Cancelled: the user chose not to run this ${monthCount}-month report, so no orders were read.`);
       }
+    }
+
+    // Step 20: checked again after a confirmation wait, which can last days.
+    if (monthCount > CONFIRM_OVER_MONTHS && (await step.do("check-plan-again", DB_STEP, () => planDroppedSince(orgId, p.plan)))) {
+      return stop(p, step, "cancel-plan-changed-later", "cancelled", PLAN_CHANGED);
     }
 
     // 3. Count the orders, so progress can show real stages: page n of total.
@@ -476,9 +496,11 @@ export async function startReport(tenant: TenantContext, fromMonth: string, toMo
     return rows[0]!.created_at;
   });
   try {
+    // Step 20: the plan it starts on, so a later cancellation can stop it.
+    const { plan } = await getPlan(tenant);
     // The run's ID is the report's ID (and the task's ID), so a status check can find both.
     await withSpan("workflow.create", { "workflow.name": REPORT_WORKFLOW, "stockroom.org_id": tenant.orgId }, () =>
-      reportWorkflow().create({ id: runId, params: { tenant: tenantEnvelope(tenant), runId, fromMonth, toMonth } }),
+      reportWorkflow().create({ id: runId, params: { tenant: tenantEnvelope(tenant), runId, fromMonth, toMonth, plan } }),
     );
   } catch (error) {
     console.error(JSON.stringify({ event: "report_start_failed", requestId: tenant.requestId, orgId: tenant.orgId, runId, error: (error as Error).name }));

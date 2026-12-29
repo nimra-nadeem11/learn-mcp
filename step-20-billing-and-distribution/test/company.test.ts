@@ -68,7 +68,8 @@ describe("company settings", () => {
     const other = await signUp("Other Company");
     expect((await ok(await connect(other), "get_company_settings")).currency).toBe("PKR");
     const keys = (await env.SETTINGS_CACHE.list()).keys.map((k) => k.name);
-    expect(keys.every((name) => /^org:[A-Za-z0-9_-]+:settings$/.test(name))).toBe(true);
+    // Step 20 caches each company's plan here too, under the same company prefix.
+    expect(keys.every((name) => /^org:[A-Za-z0-9_-]+:(settings|plan)$/.test(name))).toBe(true);
   });
 
   it("still work when the cached copy is broken", async () => {

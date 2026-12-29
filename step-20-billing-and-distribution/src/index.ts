@@ -7,6 +7,9 @@ import { consentPage, invitationsPage, loginPage, selectCompanyPage } from "./pa
 import { consumeQueue } from "./imports";
 import { deadLetterEvents, isEventsDeadLetterQueue, isEventsQueue, deliverCompanyEvents, sweepOutbox } from "./events";
 import { createServer } from "./server";
+import { handleStripeWebhook } from "./billing";
+import { billingAction, billingPage } from "./billing-page";
+import { privacyPage, termsPage } from "./legal-pages";
 import { ALL_SCOPES, READ_SCOPE } from "./scopes";
 import { resolveTenant, tenantFrom, tenantObjectName, toAuthInfo, type VerifiedClaims } from "./tenant";
 
@@ -15,6 +18,7 @@ import { resolveTenant, tenantFrom, tenantObjectName, toAuthInfo, type VerifiedC
 export { UserState } from "./user-state";
 // The report Workflow (step 13): exported for the same reason, listed under exports too.
 export { GenerateSalesReport } from "./reports";
+export { CompanyMeter } from "./company-meter";
 
 // Created once. The factory builds a fresh McpServer for every request and gets
 // the verified tenant context through the SDK's per-request
@@ -110,7 +114,16 @@ export default {
     }
 
     // The pages a person sees while connecting (src/pages.ts).
+    // Step 20: Stripe tells the server about payments here (signed; src/billing.ts).
+    if (pathname === "/stripe/webhook" && request.method === "POST") return handleStripeWebhook(request);
+    // Step 20: the billing page outside the chat, and its two buttons (src/billing-page.ts).
+    if (pathname === "/billing/checkout" && request.method === "POST") return billingAction(request, "checkout");
+    if (pathname === "/billing/portal" && request.method === "POST") return billingAction(request, "portal");
+
     if (request.method === "GET") {
+      if (pathname === "/billing") return billingPage(request);
+      if (pathname === "/privacy") return privacyPage();
+      if (pathname === "/terms") return termsPage();
       if (pathname === "/login") return loginPage();
       if (pathname === "/consent") return consentPage();
       if (pathname === "/select-company") return selectCompanyPage();
@@ -120,7 +133,7 @@ export default {
     // A friendly hint for anyone who opens the Worker's URL in a browser.
     if (pathname === "/") {
       return new Response(
-        "learn-mcp-step-20 is running. The MCP endpoint is at /mcp and needs sign-in (OAuth). Events (io.modelcontextprotocol/events): order.created and sales.threshold_reached, by poll or webhook. Tools: describe_schema, answer_business_question, compare_designs, list_orders, get_sales_summary, create_order, add_to_draft, view_draft, clear_draft, submit_draft, get_import_status, generate_sales_report (an MCP task where supported), start_sales_report, get_report_status, confirm_report, cancel_sales_report, list_recent_events, list_my_companies, get_company_settings, search_sales_policy, find_products, and for admins update_company_settings, update_company_playbook, bulk_import_orders, approve_report, list_company_members, invite_member, remove_member, add_policy_document.\n",
+        "learn-mcp-step-20 is running. The MCP endpoint is at /mcp and needs sign-in (OAuth). Events (io.modelcontextprotocol/events): order.created and sales.threshold_reached, by poll or webhook. Tools: describe_schema, answer_business_question, compare_designs, list_orders, get_sales_summary, create_order, add_to_draft, view_draft, clear_draft, submit_draft, get_import_status, generate_sales_report (an MCP task where supported), start_sales_report, get_report_status, confirm_report, cancel_sales_report, list_recent_events, list_my_companies, get_company_settings, search_sales_policy, find_products, show_dashboard, open_order_form, get_my_plan, and for admins upgrade_plan, update_company_settings, update_company_playbook, bulk_import_orders, approve_report, list_company_members, invite_member, remove_member, add_policy_document.\n",
         { headers: { "content-type": "text/plain; charset=utf-8" } },
       );
     }

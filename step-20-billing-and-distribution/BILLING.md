@@ -44,7 +44,7 @@ New migration `0017_billing.sql` (shared database only, additive, row-level secu
 - `company_plans` (`org_id` primary key, `plan`, `status`, `stripe_customer_id`, `stripe_subscription_id`, `plan_event_at`: the time of the Stripe event that set it). No row = Free.
 - `checkout_sessions` (`session_id` primary key, `org_id`, `plan`, `created_by`, `created_at`): every Checkout session the server created, for which company.
 - `stripe_events` (`event_id` primary key, `org_id`, `type`, `processed_at`): every event applied once.
-- `billing_company_for(stripe_ref text)`: a `SECURITY DEFINER` function that returns **only** the `org_id` for a Checkout session ID or subscription ID, and nothing else. It is the one narrow lookup the webhook needs (it has no signed-in user, so forced row-level security hides every row).
+- No function that gets around row-level security. The webhook has no signed-in user, so it reads the company the event claims (the `client_reference_id` and subscription `org_id` metadata this server set when it created the Checkout) and then looks **in that company only**, under its row-level security, for the session or subscription. (A first draft used a `SECURITY DEFINER` lookup function; the step 7 database check refuses any such function the connector can call, rightly, so it was dropped.)
 
 The per-call check reads the plan through the settings cache (KV, `org:<orgId>:plan`, 60 seconds); the webhook deletes that entry, so a change shows within a call. Background jobs read the plan straight from Neon.
 
@@ -54,8 +54,8 @@ Billing tables live in the **shared** database even for an enterprise company wi
 
 - **Upgrade from the chat:** `upgrade_plan` (owners and admins only; a member is refused) creates a Stripe Checkout session on the server for the signed-in company, records the session ID against that company in `checkout_sessions`, and returns `input_required` with a **URL-mode elicitation** that opens Stripe Checkout. Card details never pass through the chat, the model or a widget. A client without elicitation gets the same Checkout link as plain text.
 - **The plan changes only when Stripe says so.** `POST /stripe/webhook` checks the `Stripe-Signature` on the **raw body** with the webhook secret (and a 5-minute timestamp window), then:
-  1. finds the company with `billing_company_for(session or subscription ID)`, never from metadata or anything the client sent;
-  2. in one transaction for that company: insert the event ID (already there: do nothing, return 200), and apply it only if it is newer than `plan_event_at`;
+  1. takes the company the event claims, which only this server set (a user never chooses it);
+  2. in one transaction for that company: the session (from `checkout_sessions`) or subscription (from `company_plans`) must be recorded for that company, or the event changes nothing (`unknown_company`); then insert the event ID (already there: do nothing, return 200), and apply it only if it is newer than `plan_event_at`;
   3. empties the plan cache.
   Events used: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`.
 - **`get_my_plan`** (and a small widget): plan, units used and left, the reset date and the `/billing` link. No checkout inside it.

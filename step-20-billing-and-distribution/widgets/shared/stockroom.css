@@ -31,12 +31,15 @@
 
 * { box-sizing: border-box; }
 
+/* Transparent, so the widget sits on the chat's own background (Claude's directory
+   checklist); cards and tables still use --sr-bg. */
+html, body { background: transparent; }
+
 body {
   margin: 0;
   padding: 12px;
   font: 14px/1.45 var(--sr-font);
   color: var(--sr-text);
-  background: var(--sr-bg);
 }
 
 h1 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }

@@ -110,3 +110,18 @@ export interface Dashboard {
   period: { name: PeriodName; label: string; from: string | null; to: string | null };
   panels: DashboardPanel[];
 }
+
+/** Step 20: get_my_plan's structuredContent (src/billing-tools.ts). */
+export interface MyPlan {
+  plan: "free" | "pro" | "team";
+  planName: string;
+  priceUsd: number;
+  status: string;
+  month: string;
+  unitsUsed: number;
+  unitsLimit: number;
+  unitsLeft: number;
+  resetsAt: string;
+  upgradeUrl: string | null;
+  plans: { id: "free" | "pro" | "team"; name: string; priceUsd: number; units: number }[];
+}

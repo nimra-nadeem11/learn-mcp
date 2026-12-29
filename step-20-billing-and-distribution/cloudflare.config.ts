@@ -23,6 +23,10 @@ const r = {
   /** The account-wide rate-limit counters. */
   callLimit: "20001",
   searchLimit: "20002",
+  // Step 20: the Stripe prices (TEST mode) for the paid plans. Not secrets: a price ID
+  // only names a price in this Stripe account. Filled in from scripts/stripe-setup.ts.
+  stripePricePro: "price_1UrgH7Hfivbr5509v0MvtfzU",
+  stripePriceTeam: "price_1UrgH8Hfivbr5509fDZvXYDh",
 };
 
 // No custom domain: the free workers.dev URL above. To add one later, put
@@ -112,6 +116,9 @@ export default defineConfig((ctx) => {
       // (ctx.exports), so it needs no bindings.workflow entry: Cloudflare's docs keep
       // that for calling another Worker's Workflow.
       GenerateSalesReport: exports.workflow({ name: `${r.worker}-generate-sales-report` }),
+      // Step 20: one per company (org:<orgId>), counting its monthly usage in units
+      // (src/company-meter.ts). One request at a time, so concurrent calls can't pass the limit.
+      CompanyMeter: exports.durableObject({ storage: "sqlite" }),
     },
     env: {
       // This server's own origin: Better Auth's issuer, and the /mcp address
@@ -125,6 +132,18 @@ export default defineConfig((ctx) => {
       // Step 16: the HMAC key that seals confirmations (src/confirm.ts), 32 bytes or more.
       // Rotating it only voids confirmations still waiting (5 minutes at most).
       REQUEST_STATE_SECRET: bindings.secret(),
+      // Step 20: Stripe, TEST MODE only (src/billing.ts refuses a live key). The secret key
+      // (sk_test_ or rk_test_) and the webhook's signing secret (whsec_). The learner types
+      // both herself: into .dev.vars, or at the prompt of npx cf workers secrets update.
+      STRIPE_SECRET_KEY: bindings.secret(),
+      STRIPE_WEBHOOK_SECRET: bindings.secret(),
+      STRIPE_PRICE_PRO: bindings.text(r.stripePricePro),
+      STRIPE_PRICE_TEAM: bindings.text(r.stripePriceTeam),
+      // Units a month on the Free plan (BILLING.md). The tests raise it, so the other
+      // test companies can work; the billing tests count against it directly.
+      FREE_PLAN_UNITS: bindings.text("30"),
+      // "off" for a ChatGPT-listed build: no upgrade links or upgrade_plan, limits kept (DISTRIBUTION.md).
+      UPGRADE_LINKS: bindings.text("on"),
       // Business data in Neon, through Hyperdrive, which keeps warm connections to
       // the step-13 branch. Query caching is off in that config: the cache goes by
       // the query and can't see which company the transaction is for.

@@ -5,6 +5,7 @@ import { overWriteLimit } from "./rate-limit";
 import { forTenant } from "./router";
 import type { TenantContext } from "./tenant";
 import { toolError, toolFailure } from "./tool-errors";
+import { confirmationTokenInput } from "./confirm";
 import { quoted, withDataNotice } from "./untrusted";
 import { NEEDS_WRITE } from "./scopes";
 
@@ -21,6 +22,8 @@ const bulkImportInput = z.strictObject({
       `The orders as CSV text: first the header ${CSV_HEADER.join(",")}, then one order per line, for example 2026-12-01,Rehman Traders,Black Tea 950g,5. ` +
         `The date is YYYY-MM-DD, or empty for today. Names must match the company's customer list and catalog. At most ${IMPORT_MAX_ROWS} rows and ${CSV_MAX_CHARS.toLocaleString("en-US")} characters.`,
     ),
+  // Step 20: a big import can use a large share of the plan's units, so it may be confirmed first (src/billing-meter.ts).
+  confirmationToken: confirmationTokenInput,
 });
 
 const statusInput = z.strictObject({

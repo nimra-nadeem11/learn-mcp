@@ -7,6 +7,7 @@ import orderFormHtml from "../widgets/dist/order-form.html?raw";
 import ordersTableHtml from "../widgets/dist/orders-table.html?raw";
 import salesChartHtml from "../widgets/dist/sales-chart.html?raw";
 import taskStatusHtml from "../widgets/dist/task-status.html?raw";
+import myPlanHtml from "../widgets/dist/my-plan.html?raw";
 
 // MCP Apps (book chapter 20): a tool names a ui:// resource in its _meta, and a
 // host that shows screens reads that resource and renders it in a sandboxed
@@ -25,6 +26,8 @@ export const WIDGETS = {
   taskStatus: { uri: "ui://stockroom/task-status.html", name: "Report status", description: "A sales report's progress while the Workflow builds it, then the report (months and top products). Shown by generate_sales_report, start_sales_report and get_report_status.", html: taskStatusHtml },
   // Step 19: several approved panels for one period, chosen by the model (show_dashboard).
   dashboard: { uri: "ui://stockroom/dashboard.html", name: "Sales dashboard", description: "Several panels for one period, side by side: KPI cards, charts (trend, forecast, breakdown) and tables (orders, watch list, draft, imports, reports), with a period picker. Shown by show_dashboard: use it for overview questions that need more than one view.", html: dashboardHtml },
+  // Step 20: the company's plan and usage, with a link to the billing page outside the chat (get_my_plan).
+  myPlan: { uri: "ui://stockroom/my-plan.html", name: "My plan", description: "The company's Stockroom plan, units used and left this month, and the plans on offer, with a button that opens the billing page outside the chat. Shown by get_my_plan. It never takes payment.", html: myPlanHtml },
 } as const;
 
 export function registerWidgets(server: McpServer): void {
@@ -35,7 +38,7 @@ export function registerWidgets(server: McpServer): void {
       widget.uri,
       {
         // Step 19: says what the screen shows and which tool shows it, so the model can
-        // tell the five screens apart.
+        // tell the screens apart.
         description: widget.description,
         // No external domains: everything the page needs is inlined, so the
         // host's default block-everything policy is exactly right.

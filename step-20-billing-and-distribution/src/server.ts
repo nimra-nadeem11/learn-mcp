@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { confirmationCodec } from "./confirm";
 import { auditEveryTool } from "./audit";
+import { meterEveryTool } from "./billing-meter";
+import { registerBillingTools } from "./billing-tools";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { registerCompanyTools } from "./company-tools";
@@ -157,6 +159,9 @@ export function createServer(tenant: TenantContext): McpServer {
   const confirm = { codec, mcp: server };
   // Step 16: an audit line for every tool registered below (src/audit.ts).
   auditEveryTool(server, tenant);
+  // Step 20: the plan check on every tool registered below (src/billing-meter.ts). Called
+  // after auditEveryTool, so each call is checked first and a refused call is still audited.
+  meterEveryTool(server, tenant, confirm);
 
   server.registerTool(
     "describe_schema",
@@ -351,6 +356,8 @@ export function createServer(tenant: TenantContext): McpServer {
   // Step 15: the Events extension (poll and webhook), and its fallback tool.
   registerEvents(server, tenant);
   registerEventTools(server, tenant);
+  // Step 20: the plan and usage, and upgrading outside the chat (BILLING.md).
+  registerBillingTools(server, tenant, confirm);
 
   return server;
 }
