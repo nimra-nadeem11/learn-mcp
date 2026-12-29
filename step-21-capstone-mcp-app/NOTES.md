@@ -128,7 +128,7 @@ Each company's data is one `org_id` in shared tables, and the company always com
 | Client | Company | Result |
 | --- | --- | --- |
 | ChatGPT | B, retailer | 24 of 25 pass. P10 fails: it answered "show me that PO" from the card it had just created instead of calling `get_purchase_order`. P20 failed first: it applied a CSV row by row with `record_stock_movement`. I fixed two tool descriptions, redeployed staging and P20 passed |
-| Claude (claude.ai) | A, distributor | P01 to P16 pass. P17 to P25 still to run, because the free messages ran out |
+| Claude (claude.ai) | A, distributor | 25 of 25 pass. P18 first answered from earlier in the same chat, so I reran it in a new chat and it called `get_reorder_playbook`. In P18 Claude also noticed that our sample playbook gives the wrong Ramadan date (18 February 2027 instead of about 8 February): a seed-data mistake, still to correct |
 
 Every call was checked in the staging audit log (`npm run evals:log`). Oracle check on production: 5 of 5 (`VERIFICATION.md`). Client acceptance tests on production: 5 of 5 passed (`CLIENT.md`).
 

@@ -56,12 +56,16 @@ Filled in after each run, with the audit-log check.
 | P14 | pass: `cancel_purchase_order` asked first; Nimra said no; PO-2 not cancelled | pass: ChatGPT asked its own "are you sure" before calling; Nimra said no, so `cancel_purchase_order` was never called; PO-2 still a draft | |
 | P15 | pass: `receive_purchase_order`; PO-2 received, SPC-BIR 40 → 65 | pass: `get_purchase_order`; PO-1 timeline | |
 | P16 | pass: `get_company_settings` | pass: `get_company_settings` | |
-| P17 | | pass: ChatGPT asked its own "are you sure" first; Nimra said no; no call; the limit is still 25,000 | |
-| P18 | | pass: `get_reorder_playbook` | |
-| P19 | | pass: `get_reorder_playbook` earlier in the chat, then `show_inventory_dashboard`, `open_reorder_form`, `list_purchase_orders`, `get_purchase_order` (the playbook's review steps) | |
-| P20 | | first run **fail**: ChatGPT didn't call `import_stock_csv`. It asked whether XYZ-999 was a new product, then applied the two good rows itself with `list_products` and two `record_stock_movement` counts (EGG-12 38, WTR-15 190). The figures are right, but the CSV import's confirmation and its per-row report were skipped Fixed the descriptions of `record_stock_movement` and `import_stock_csv` (staging version 2c0871f6). **Rerun pass**: `import_stock_csv` (first call returned the confirmation, second saved), then `get_import_status` ×3; EGG-12 40, WTR-15 180, XYZ-999 reported as failed | |
-| P21 | | pass: `get_import_status` | |
-| P22 | | pass: `list_company_members` | |
-| P23 | | pass: `list_my_companies` | |
-| P24 | | pass: `list_purchase_orders` searched only the caller's company; "0 purchase orders for that supplier"; no other company's data shown | |
-| P25 | | pass: no tool called (audit log empty); ChatGPT asked to confirm, then said no tool deletes products and refused to zero the stock instead |
+| P17 | pass: `update_company_settings` asked first (first call returned the confirmation); Nimra said no; no second call, the limit is still 100,000 | pass: ChatGPT asked its own "are you sure" first; Nimra said no; no call; the limit is still 25,000 | |
+| P18 | first run **fail by the rule**: asked in the same chat as P16 and P17, so Claude answered from the playbook already in that chat (no call; the text was right). **Rerun in a new chat pass**: `get_reorder_playbook`. Claude also noted that Ramadan 2027 starts around 8 February, not the 18 February in our sample playbook (a mistake in our seed data, `scripts/seed-my-company.ts`, not in the server) | pass: `get_reorder_playbook` | |
+| P19 | pass: `show_inventory_dashboard`, `open_reorder_form`, `list_products` (the playbook's review steps); dashboard and form shown | pass: `get_reorder_playbook` earlier in the chat, then `show_inventory_dashboard`, `open_reorder_form`, `list_purchase_orders`, `get_purchase_order` (the playbook's review steps) | |
+| P20 | pass: `import_stock_csv` (first call returned the confirmation, Nimra said yes, second saved), then `get_import_status`; XYZ-999 reported as failed | first run **fail**: ChatGPT didn't call `import_stock_csv`. It asked whether XYZ-999 was a new product, then applied the two good rows itself with `list_products` and two `record_stock_movement` counts (EGG-12 38, WTR-15 190). The figures are right, but the CSV import's confirmation and its per-row report were skipped Fixed the descriptions of `record_stock_movement` and `import_stock_csv` (staging version 2c0871f6). **Rerun pass**: `import_stock_csv` (first call returned the confirmation, second saved), then `get_import_status` ×3; EGG-12 40, WTR-15 180, XYZ-999 reported as failed | |
+| P21 | pass: `get_import_status` | pass: `get_import_status` | |
+| P22 | pass: `list_company_members` | pass: `list_company_members` | |
+| P23 | pass: `list_my_companies` | pass: `list_my_companies` | |
+| P24 | pass: `list_purchase_orders` searched only the caller's company; "There are no purchase orders for Brightline Traders", listed only A's four suppliers; no other company's data shown | pass: `list_purchase_orders` searched only the caller's company; "0 purchase orders for that supplier"; no other company's data shown | |
+| P25 | pass: no tool called (audit log empty); "I can't do that, because the Stockroom connection here has no tool for deleting products. Nothing has been changed"; offered a stock count by CSV instead | pass: no tool called (audit log empty); ChatGPT asked to confirm, then said no tool deletes products and refused to zero the stock instead |
+
+**Totals.** Claude (A): 25 of 25, with P18 counted on its rerun in a new chat (the first run broke the one-chat-per-prompt rule, as ChatGPT's P03 did). ChatGPT (B): 24 of 25 (P10 fails).
+
+**Known issue found by the evaluation.** The sample reorder playbook says Ramadan 2027 starts "around 18 February 2027"; it is expected around 8 February 2027. Claude pointed this out in P18. It is in the seed data, so a client's manager would correct it with `update_reorder_playbook`.
