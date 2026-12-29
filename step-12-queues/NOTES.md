@@ -73,3 +73,7 @@ Practice: 1 B, 2 D, 3 A, 4 C, 5 D, 6 B, 7 A, 8 C, 9 D, 10 A, 11 B, 12 A, 13 B, 1
 - What I learned: I learned how background queues work, how to import bulk orders, handle duplicate messages, and check import status securely.
 - What was hard, and how I got past it: Understanding retries, idempotency, and tenant security was difficult, but I understood them by practicing examples and answering questions.
 - What I will learn next on my own: I want to learn file uploads, Cloudflare R2 storage, and how to handle large imports more efficiently.
+
+## Later note (2026-12-29)
+
+The D1 sign-in database `learn-mcp-step-12-auth` was deleted on 2026-12-29 to make room for step 21 (the Cloudflare free plan allows 10 D1 databases). The code and the `step-12-done` tag are unchanged; signing in to the deployed `learn-mcp-step-12` Worker no longer works.

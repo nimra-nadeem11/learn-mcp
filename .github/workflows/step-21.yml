@@ -1,0 +1,117 @@
+# CI/CD for step 21, Stockroom Inventory (the same pipeline as step 18).
+#
+#   every push or pull request that touches the step -> test (no secrets needed)
+#   a push to main, once test passes                 -> deploy-staging, then a smoke test
+#   then, after Nimra approves in GitHub             -> deploy-production, then a smoke test
+#
+# The release gate is human: between the staging deploy and her approval, Nimra runs the
+# 25-prompt evaluation and the oracle on staging (VERIFICATION.md). There is no automated
+# eval job, because the zero-cost route has no Claude API key in CI.
+#
+# Each deploy job builds once with `cf build --mode <mode>` and deploys exactly that build
+# with `cf deploy --prebuilt`.
+#
+# Repository secrets (Settings > Secrets and variables > Actions), added by hand:
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   needed by the deploy jobs
+# The GitHub environment "production" has Nimra as its required reviewer. Worker secrets
+# (BETTER_AUTH_SECRET, REQUEST_STATE_SECRET) are never in CI: they are set once per
+# environment with `cf deploy --secrets-file`, and each new version keeps them.
+
+name: step-21
+
+on:
+  push:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21.yml"
+  pull_request:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21.yml"
+
+permissions:
+  contents: read
+
+# Never two deploys of this step at once; a newer push waits for the one running.
+concurrency:
+  group: step-21-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CF_SEND_TELEMETRY: "false"
+  STAGING_URL: https://learn-mcp-step-21-staging.nimra-mcp.workers.dev
+  PRODUCTION_URL: https://learn-mcp-step-21.nimra-mcp.workers.dev
+
+defaults:
+  run:
+    working-directory: step-21-capstone-mcp-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Architecture check (ARCHITECTURE.md rules A1 to A7)
+        run: bash scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Tests in the Workers runtime, cross-tenant suite included
+        run: npm test
+
+  deploy-staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: https://learn-mcp-step-21-staging.nimra-mcp.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Build once for staging
+        run: npm run build:staging
+      - name: Deploy that build to staging
+        run: npx cf deploy --prebuilt --message "CI ${GITHUB_SHA::7} (step-21 staging)"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test staging
+        run: bash scripts/smoke.sh "$STAGING_URL"
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The "production" environment has a required reviewer: this job waits for approval.
+    environment:
+      name: production
+      url: https://learn-mcp-step-21.nimra-mcp.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Build once for production
+        run: npm run build:production
+      - name: Deploy that build to production
+        run: npx cf deploy --prebuilt --message "CI ${GITHUB_SHA::7} (step-21 production)"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test production
+        run: bash scripts/smoke.sh "$PRODUCTION_URL"

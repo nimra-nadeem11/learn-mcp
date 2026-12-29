@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "id": "O1",
+      "as": "B",
+      "tool": "list_products",
+      "args": {
+        "search": "SGR-1KG"
+      },
+      "expect": {
+        "onHand": {
+          "SGR-1KG": 85
+        }
+      }
+    },
+    {
+      "id": "O2-O3",
+      "as": "B",
+      "tool": "list_products",
+      "args": {
+        "lowOnly": true,
+        "limit": 50
+      },
+      "expect": {
+        "lowSkus": {
+          "ATA-10": 8,
+          "BRD-L": 12,
+          "MLK-1L": 30
+        },
+        "lowValuePkr": 20860
+      }
+    },
+    {
+      "id": "O4-O5",
+      "as": "B",
+      "tool": "get_purchase_order",
+      "args": {
+        "poNumber": "PO-2"
+      },
+      "expect": {
+        "totalPkr": 34800,
+        "needsManager": true
+      }
+    },
+    {
+      "id": "X1",
+      "as": "A",
+      "tool": "list_products",
+      "args": {
+        "search": "BRD-L"
+      },
+      "expect": {
+        "matching": 0
+      }
+    },
+    {
+      "id": "P1",
+      "as": "B",
+      "tool": "list_products",
+      "args": {
+        "search": "SGR-1KG"
+      },
+      "expect": {
+        "onHand": {
+          "SGR-1KG": 95
+        }
+      },
+      "planted": true
+    }
+  ]
+}

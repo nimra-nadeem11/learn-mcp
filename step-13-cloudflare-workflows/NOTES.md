@@ -95,3 +95,7 @@ Marked against the key: 15 of 15 right.
 - **What I learned:** I learned how to create durable workflows, handle approvals, manage retries, and publish reports safely.
 - **What was difficult, and how I got past it:** Understanding workflow steps, retries, and approval events was difficult, but I understood them through practice questions and examples.
 - **What I will learn next on my own:** I want to learn more about workflow automation, error handling, and building reliable multi-step workflows.
+
+## Later note (2026-12-29)
+
+The D1 sign-in database `learn-mcp-step-13-auth` was deleted on 2026-12-29 to make room for step 21 (the Cloudflare free plan allows 10 D1 databases). The code and the `step-13-done` tag are unchanged; signing in to the deployed `learn-mcp-step-13` Worker no longer works.
