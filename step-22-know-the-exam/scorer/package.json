@@ -1,0 +1,21 @@
+{
+  "name": "learn-mcp-step-22-scorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Marks my practice answers against the answer keys in the step READMEs and scores each exam domain and objective.",
+  "scripts": {
+    "score": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.18",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
